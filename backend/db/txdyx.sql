@@ -1,0 +1,274 @@
+-- ============================================================
+-- 同学带一下-校园代取快递系统 - 数据库初始化脚本
+-- 数据库: MySQL 8.0+
+-- 字符集: utf8mb4
+-- 排序规则: utf8mb4_general_ci
+-- 版本: v0.1.0
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS `txdyx`
+    DEFAULT CHARACTER SET utf8mb4
+    DEFAULT COLLATE utf8mb4_general_ci;
+
+USE `txdyx`;
+
+-- ============================================================
+-- 1. 用户表 (user)
+-- ============================================================
+DROP TABLE IF EXISTS `user`;
+CREATE TABLE `user` (
+    `id`              BIGINT       NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `student_no`      VARCHAR(32)           DEFAULT NULL                  COMMENT '学号',
+    `password`        VARCHAR(255) NOT NULL                               COMMENT '密码，BCrypt加密',
+    `nickname`        VARCHAR(64)  NOT NULL                               COMMENT '昵称',
+    `email`           VARCHAR(128) NOT NULL                               COMMENT '邮箱（找回密码用）',
+    `avatar`          VARCHAR(512)          DEFAULT NULL                 COMMENT '头像URL（MinIO路径）',
+    `gender`          TINYINT      NOT NULL DEFAULT 0                     COMMENT '性别：0未知 1男 2女',
+    `dorm_room_id`    BIGINT                DEFAULT NULL                 COMMENT '绑定宿舍ID，关联dorm_room.id',
+    `order_count`     INT          NOT NULL DEFAULT 0                     COMMENT '累计下单数',
+    `role_id` BIGINT DEFAULT NULL COMMENT '角色ID，关联sys_role.id，NULL为学生',
+    `status`          TINYINT      NOT NULL DEFAULT 0                     COMMENT '状态：0正常 1禁用',
+    `last_login_time` DATETIME              DEFAULT NULL                 COMMENT '最后登录时间',
+    `created_at`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`      TINYINT(1)   NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_student_no` (`student_no`),
+    UNIQUE KEY `uk_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='用户表';
+
+-- ============================================================
+-- 2. 骑手表 (rider)
+-- ============================================================
+DROP TABLE IF EXISTS `rider`;
+CREATE TABLE `rider` (
+    `id`               BIGINT       NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `user_id`          BIGINT       NOT NULL                               COMMENT '关联用户ID，关联user.id',
+    `real_name`        VARCHAR(64)  NOT NULL                               COMMENT '真实姓名（审核材料）',
+    `id_card_photo`    VARCHAR(512) NOT NULL                               COMMENT '学生证正面照URL（MinIO路径）',
+    `credit_score`     INT          NOT NULL DEFAULT 100                  COMMENT '信用分，默认100',
+    `accept_count`     INT          NOT NULL DEFAULT 0                     COMMENT '累计接单数',
+    `audit_status`     TINYINT      NOT NULL DEFAULT 0                     COMMENT '审核状态：0待审核 1通过 2驳回',
+    `audit_user_id`    BIGINT                DEFAULT NULL                 COMMENT '审核人ID（管理员），关联user.id',
+    `application_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP     COMMENT '提交申请时间',
+    `audit_time`   DATETIME              DEFAULT NULL                 COMMENT '审核时间',
+    `audit_remark`     VARCHAR(256)          DEFAULT NULL                 COMMENT '审核备注/驳回原因',
+    `status`           TINYINT      NOT NULL DEFAULT 0                     COMMENT '骑手状态：0正常 1禁用',
+    `created_at`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`       TINYINT(1)   NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='骑手表';
+
+-- ============================================================
+-- 3. 钱包表 (wallet)
+-- ============================================================
+DROP TABLE IF EXISTS `wallet`;
+CREATE TABLE `wallet` (
+    `id`          BIGINT        NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `user_id`     BIGINT        NOT NULL                               COMMENT '用户ID，关联user.id',
+    `balance`     DECIMAL(10,2) NOT NULL DEFAULT 0.00                  COMMENT '可用余额',
+    `created_at`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`  TINYINT(1)    NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='钱包表';
+
+-- ============================================================
+-- 4. 钱包流水表 (wallet_transaction)
+-- ============================================================
+DROP TABLE IF EXISTS `wallet_transaction`;
+CREATE TABLE `wallet_transaction` (
+    `id`             BIGINT        NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `user_id`        BIGINT        NOT NULL                               COMMENT '用户ID（谁的余额变动）',
+    `order_no`       VARCHAR(64)            DEFAULT NULL                 COMMENT '关联订单号，充值/提现时为NULL',
+    `type`           VARCHAR(32)  NOT NULL                               COMMENT '类型：RECHARGE充值 PAY支付赏金 REFUND退款 RELEASE释放赏金 WITHDRAW提现',
+    `amount`         DECIMAL(10,2) NOT NULL                               COMMENT '变动金额，正数入账负数出账',
+    `balance_before` DECIMAL(10,2) NOT NULL                               COMMENT '变动前余额',
+    `balance_after`  DECIMAL(10,2) NOT NULL                               COMMENT '变动后余额',
+    `pay_channel`    VARCHAR(32)            DEFAULT NULL                 COMMENT '支付渠道：MOCK模拟 WECHAT微信 ALIPAY支付宝',
+    `trade_no`       VARCHAR(128)           DEFAULT NULL                 COMMENT '第三方交易号（接真实支付后有值）',
+    `status`         VARCHAR(32)  NOT NULL DEFAULT 'SUCCESS'              COMMENT '状态：SUCCESS成功 FAIL失败 PENDING待处理',
+    `remark`         VARCHAR(256)           DEFAULT NULL                 COMMENT '备注',
+    `created_at`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`     TINYINT(1)   NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_order_no` (`order_no`),
+    KEY `idx_type_status` (`type`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='钱包流水表';
+
+-- ============================================================
+-- 5. 驿站点表 (station)
+-- ============================================================
+DROP TABLE IF EXISTS `station`;
+CREATE TABLE `station` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `name`        VARCHAR(64)  NOT NULL                               COMMENT '驿站名称，如"北区菜鸟驿站"',
+    `type`        TINYINT      NOT NULL DEFAULT 1                     COMMENT '类型：1校内 2校外',
+    `address`     VARCHAR(256)          DEFAULT NULL                 COMMENT '详细地址',
+    `sort_order`  INT          NOT NULL DEFAULT 0                     COMMENT '排序权重，默认0',
+    `status`      TINYINT      NOT NULL DEFAULT 0                     COMMENT '状态：0正常 1停用',
+    `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`  TINYINT(1)   NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='驿站点表';
+
+-- ============================================================
+-- 6. 宿舍区表 (dorm_area)
+-- ============================================================
+DROP TABLE IF EXISTS `dorm_area`;
+CREATE TABLE `dorm_area` (
+    `id`          BIGINT      NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `name`        VARCHAR(64) NOT NULL                               COMMENT '区名，如"北区""南区"',
+    `created_at`  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`  TINYINT(1)  NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='宿舍区表';
+
+-- ============================================================
+-- 7. 楼栋表 (dorm_building)
+-- ============================================================
+DROP TABLE IF EXISTS `dorm_building`;
+CREATE TABLE `dorm_building` (
+    `id`          BIGINT      NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `area_id`     BIGINT      NOT NULL                               COMMENT '所属区ID，关联dorm_area.id',
+    `name`        VARCHAR(64) NOT NULL                               COMMENT '楼栋号，如"3号楼"',
+    `created_at`  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`  TINYINT(1)  NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_area_id` (`area_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='楼栋表';
+
+-- ============================================================
+-- 8. 楼层表 (dorm_floor)
+-- ============================================================
+DROP TABLE IF EXISTS `dorm_floor`;
+CREATE TABLE `dorm_floor` (
+    `id`          BIGINT      NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `building_id` BIGINT      NOT NULL                               COMMENT '所属楼栋ID，关联dorm_building.id',
+    `floor_num`   INT         NOT NULL                               COMMENT '楼层号，如3',
+    `created_at`  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`  TINYINT(1)  NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_building_id` (`building_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='楼层表';
+
+-- ============================================================
+-- 9. 宿舍表 (dorm_room)
+-- ============================================================
+DROP TABLE IF EXISTS `dorm_room`;
+CREATE TABLE `dorm_room` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `floor_id`    BIGINT       NOT NULL                               COMMENT '所属楼层ID，关联dorm_floor.id',
+    `room_num`    VARCHAR(32)  NOT NULL                               COMMENT '宿舍号，如"301"',
+    `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`  TINYINT(1)   NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_floor_id` (`floor_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='宿舍表';
+
+-- ============================================================
+-- 10. 订单表 (orders)
+-- ============================================================
+DROP TABLE IF EXISTS `orders`;
+CREATE TABLE `orders` (
+    `id`               BIGINT        NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `order_no`         VARCHAR(64)  NOT NULL                               COMMENT '订单编号，雪花算法生成',
+    `user_id`          BIGINT        NOT NULL                               COMMENT '发单人ID，关联user.id',
+    `rider_id`         BIGINT                 DEFAULT NULL                 COMMENT '代取人ID，关联user.id（接单前为NULL）',
+    `station_id`       BIGINT        NOT NULL                               COMMENT '取件驿站ID，关联station.id',
+    `pickup_code`      VARCHAR(64)            DEFAULT NULL                 COMMENT '快递取件码',
+    `express_desc`     VARCHAR(512)           DEFAULT NULL                 COMMENT '快递描述（大小/类型/备注）',
+    `dorm_room_id`     BIGINT                 DEFAULT NULL                 COMMENT '送达宿舍ID，关联dorm_room.id',
+    `delivery_address` VARCHAR(256)           DEFAULT NULL                 COMMENT '送达地址快照，如"北区3号楼301"',
+    `bounty`           DECIMAL(10,2) NOT NULL                               COMMENT '赏金金额',
+    `expect_time`      DATETIME               DEFAULT NULL                 COMMENT '期望送达时间',
+    `status`           TINYINT      NOT NULL DEFAULT 0                     COMMENT '订单状态：0待支付 1待接单 2已接单 3配送中 4已送达 5已完成 6已取消',
+    `pay_time`         DATETIME               DEFAULT NULL                 COMMENT '支付时间（10分钟取消窗口计算起点）',
+    `accept_time`      DATETIME               DEFAULT NULL                 COMMENT '接单时间',
+    `pickup_time`      DATETIME               DEFAULT NULL                 COMMENT '取件时间（上传取件照片时写入）',
+    `deliver_time`     DATETIME               DEFAULT NULL                 COMMENT '送达时间（上传送达照片时写入）',
+    `complete_time`    DATETIME               DEFAULT NULL                 COMMENT '完成时间（发单人确认后写入）',
+    `cancel_time`      DATETIME               DEFAULT NULL                 COMMENT '取消时间',
+    `cancel_reason`    VARCHAR(256)           DEFAULT NULL                 COMMENT '取消原因',
+    `is_auto_dispatch` TINYINT      NOT NULL DEFAULT 0                     COMMENT '是否系统自动派单：0否 1是',
+    `created_at`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`       TINYINT(1)   NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_order_no` (`order_no`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_rider_id` (`rider_id`),
+    KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='订单表';
+
+-- ============================================================
+-- 11. 订单照片表 (order_photo)
+-- ============================================================
+DROP TABLE IF EXISTS `order_photo`;
+CREATE TABLE `order_photo` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT                COMMENT '主键ID，自增',
+    `order_id`    BIGINT       NOT NULL                               COMMENT '订单ID，关联orders.id',
+    `url`         VARCHAR(512) NOT NULL                               COMMENT '照片URL（MinIO路径）',
+    `type`        TINYINT      NOT NULL                               COMMENT '照片类型：1取件照片 2送达照片',
+    `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP                               COMMENT '创建时间',
+    `updated_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`  TINYINT(1)   NOT NULL DEFAULT 0                     COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_order_id_type` (`order_id`, `type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='订单照片表';
+
+
+CREATE TABLE `sys_role` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `role_code` varchar(64) COLLATE utf8mb4_general_ci NOT NULL COMMENT '角色编码，如 admin / operator',
+  `role_name` varchar(64) COLLATE utf8mb4_general_ci NOT NULL COMMENT '角色名称，如 超级管理员',
+  `description` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '角色描述',
+  `sort_order` int NOT NULL DEFAULT '0' COMMENT '排序',
+  `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0正常 1禁用',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_role_code` (`role_code`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统角色表';
+
+CREATE TABLE `sys_menu` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `parent_id` bigint NOT NULL DEFAULT '0' COMMENT '父菜单ID，0为顶级',
+  `menu_name` varchar(64) COLLATE utf8mb4_general_ci NOT NULL COMMENT '菜单名称',
+  `menu_path` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '前端路由路径',
+  `perms_code` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '权限标识，如 admin:user:list',
+  `menu_type` tinyint NOT NULL COMMENT '类型：1菜单 2按钮',
+  `icon` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '菜单图标',
+  `sort_order` int NOT NULL DEFAULT '0' COMMENT '排序',
+  `visibility` tinyint NOT NULL DEFAULT '0' COMMENT '是否可见：0隐藏 1显示',
+  `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0正常 1禁用',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统菜单/权限表';
+
+
+CREATE TABLE `sys_role_menu` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `role_id` bigint NOT NULL COMMENT '角色ID',
+  `menu_id` bigint NOT NULL COMMENT '菜单ID',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_role_menu` (`role_id`,`menu_id`),
+  KEY `idx_role_id` (`role_id`),
+  KEY `idx_menu_id` (`menu_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='角色-菜单关联表';

@@ -1,0 +1,139 @@
+# ============================================================
+# 同学带一下 - 启动配置
+# ============================================================
+# 服务器配置
+server:
+  # 服务器端口
+  port: ${SERVER_PORT:8079}
+  # 服务器 SSL 配置
+  ssl:
+    # 是否启用 HTTPS 协议
+    enabled: ${SSL_ENABLED:false}
+    # SSL 证书路径
+    certificate: ${SSL_CERT_PATH:classpath:ssl/localhost+2.pem}
+    # SSL 私钥路径
+    certificate-private-key: ${SSL_KEY_PATH:classpath:ssl/localhost+2-key.pem}
+# Spring 配置
+spring:
+  application:
+    # 应用名称
+    name: txdyx-admin
+  # 线程配置
+  threads:
+    virtual:
+      # 是否启用虚拟线程
+      enabled: true
+  # 数据库配置
+  datasource:
+    # JDBC 驱动类名
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 数据库连接 URL
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:txdyx}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    # 数据库用户名
+    username: ${MYSQL_USER:root}
+    # 数据库密码
+    password: ${MYSQL_PASSWORD:}
+  # Redis 配置
+  data:
+    redis:
+      # Redis 主机名
+      host: ${REDIS_HOST:localhost}
+      # Redis 端口
+      port: ${REDIS_PORT:6379}
+      # Redis 密码
+      password: ${REDIS_PASSWORD:}
+      # Redis 数据库索引
+      database: ${REDIS_DB:0}
+  # RabbitMQ 配置
+  rabbitmq:
+    # RabbitMQ 主机名
+    host: ${RABBITMQ_HOST:localhost}
+    # RabbitMQ 端口
+    port: ${RABBITMQ_PORT:5672}
+    # RabbitMQ 用户名
+    username: ${RABBITMQ_USER:guest}
+    # RabbitMQ 密码
+    password: ${RABBITMQ_PASSWORD:guest}
+    # RabbitMQ 虚拟主机
+    virtual-host: ${RABBITMQ_VHOST:txdyx}
+  # 邮件配置
+  mail:
+    # 邮件主机名
+    host: ${MAIL_HOST:smtp.163.com}
+    # 邮件端口
+    port: ${MAIL_PORT:465}
+    # 邮件用户名
+    username: ${MAIL_USERNAME:}
+    # 邮件密码
+    password: ${MAIL_PASSWORD:}
+    # 邮件协议
+    protocol: ${MAIL_PROTOCOL:smtp}
+    # 邮件默认编码格式
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          # 邮件认证
+          auth: true
+          ssl:
+            # 邮件 SSL 配置
+            enable: true
+# MyBatis-Plus 配置
+mybatis-plus:
+  # 是否显示 banner
+  banner: false
+  configuration:
+    # 是否开启驼峰映射
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      # 逻辑删除字段名
+      logic-delete-field: is_deleted
+      # 逻辑删除值
+      logic-delete-value: 1
+      # 逻辑未删除值
+      logic-not-delete-value: 0
+# Sa-Token 配置
+sa-token:
+  # Token 名称
+  token-name: ${SA_TOKEN_NAME:Authorization}
+  # Token 有效期：默认 7 天
+  timeout: ${SA_TOKEN_TIMEOUT:60480000}
+  # Token 样式
+  token-style: random-128
+  # 同端互斥：单设备登录（后登录踢掉先登录）
+  is-concurrent: false
+  # 是否开启共享登录
+  is-share: false
+  # 是否开启日志记录
+  is-log: false
+# TIANAI-CAPTCHA 行为验证码配置
+captcha:
+  # Redis 中验证码数据的 key 前缀
+  prefix: captcha
+  # 是否加载框架自带默认模板与图片/字体资源（文字点选必需，否则报资源不足）
+  init-default-resource: true
+  # 是否开启本地缓存
+  local-cache-enabled: true
+  # 本地缓存大小
+  local-cache-size: 20
+  expire:
+    # 默认验证码有效期期时间 （默认 2 分钟）
+    default: 120000
+    # 文字点选验证码有效期期时间 （默认 3 分钟）
+    WORD_IMAGE_CLICK: 180000
+# MinIO 对象存储配置
+minio:
+  # MinIO 服务器地址
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  # MinIO 访问密钥
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  # MinIO 密钥
+  secret-key: ${MINIO_SECRET_KEY:minioadmin}
+  # MinIO 桶名称
+  bucket-name: ${MINIO_BUCKET:txdyx}
+# 日志配置
+logging:
+  level:
+    # 日志级别
+    com.txdyx: debug

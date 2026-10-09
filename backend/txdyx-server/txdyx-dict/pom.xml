@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.txdyx</groupId>
+        <artifactId>txdyx-server</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>txdyx-dict</artifactId>
+    <description>字典模块：驿站、宿舍区/楼/层等地理信息</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.txdyx</groupId>
+            <artifactId>txdyx-common</artifactId>
+        </dependency>
+    </dependencies>
+</project>
