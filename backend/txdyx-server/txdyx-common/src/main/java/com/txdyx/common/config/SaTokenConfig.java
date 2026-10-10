@@ -27,9 +27,13 @@ public class SaTokenConfig implements WebMvcConfigurer {
                             "/api/dict/**"
                     )
                     .check(r -> StpUtil.checkLogin());
-            //管理端：需要 admin 角色
+            //管理端
             SaRouter.match("/api/admin/**")
-                    .check(r -> StpUtil.checkRole("admin"));
+                    .check(r -> StpUtil.checkRoleOr("super_admin", "admin","operator"));
+
+            //系统设置（角色/菜单管理）
+            SaRouter.match("/api/admin/sys/**")
+                    .check(r -> StpUtil.checkRoleOr("super_admin"));
         })).addPathPatterns("/api/**");
     }
 }
