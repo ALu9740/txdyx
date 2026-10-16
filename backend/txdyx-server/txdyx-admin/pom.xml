@@ -26,6 +26,10 @@
             <groupId>com.txdyx</groupId>
             <artifactId>txdyx-user</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.txdyx</groupId>
+            <artifactId>txdyx-rider</artifactId>
+        </dependency>
 
         <!-- 数据库驱动 (仅在启动模块引入，runtime 作用域) -->
         <dependency>
