@@ -31,6 +31,7 @@ public enum UserErrorCode implements IErrorCode {
     CANNOT_ASSIGN_SELF( 3015 , "不能给自己分配角色"),
     SUPER_ADMIN_ROLE_LOCKED( 3016 , "超级管理员的角色不允许修改"),
     ROLE_NOT_FOUND( 3017 , "角色不存在或已禁用"),
+    DORM_ROOM_NOT_FOUND( 3018 , "宿舍不存在"),
     ;
 
     private final Integer code;

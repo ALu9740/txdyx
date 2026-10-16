@@ -8,11 +8,6 @@
         INSERT INTO wallet (user_id, balance) VALUES (#{userId}, 0)
     </insert>
 
-    <!-- 校验宿舍房间是否存在 -->
-    <select id="countDormRoom" resultType="java.lang.Long">
-        SELECT COUNT(*) FROM dorm_room WHERE id = #{roomId} AND is_deleted = 0
-    </select>
-
     <!-- 校验角色是否存在且启用 -->
     <select id="countEnabledRole" resultType="java.lang.Long">
         SELECT COUNT(*) FROM sys_role WHERE id = #{roleId} AND status = 0 AND is_deleted = 0

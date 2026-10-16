@@ -17,6 +17,11 @@
             <groupId>com.txdyx</groupId>
             <artifactId>txdyx-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.txdyx</groupId>
+            <artifactId>txdyx-dict</artifactId>
+        </dependency>
+
         <!-- Spring Mail -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -22,13 +22,6 @@ public interface UserSupportMapper {
      */
     void insertWallet ( @Param("userId") Long userId) ;
 
-    /**
-     * 校验宿舍房间是否存在
-     *
-     * @param roomId 宿舍房间 ID
-     * @return 是否存在
-     */
-    long countDormRoom ( @Param("roomId") Long roomId) ;
 
     /**
      * 校验角色是否存在

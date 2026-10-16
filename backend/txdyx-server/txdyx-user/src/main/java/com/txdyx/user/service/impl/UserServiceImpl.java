@@ -11,6 +11,7 @@ import com.txdyx.common.core.PageResult;
 import com.txdyx.common.exception.BusinessException;
 import com.txdyx.common.util.MinioUtils;
 import com.txdyx.common.util.RedisUtils;
+import com.txdyx.dict.service.DormService;
 import com.txdyx.user.convert.UserConvert;
 import com.txdyx.user.dto.*;
 import com.txdyx.user.entity.User;
@@ -18,7 +19,6 @@ import com.txdyx.user.enums.EmailSceneEnum;
 import com.txdyx.user.enums.UserErrorCode;
 import com.txdyx.user.enums.UserGenderEnum;
 import com.txdyx.user.enums.UserStatusEnum;
-import com.txdyx.user.mapper.DormSupportMapper;
 import com.txdyx.user.mapper.UserMapper;
 import com.txdyx.user.mapper.UserSupportMapper;
 import com.txdyx.user.service.CaptchaService;
@@ -45,8 +45,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-import static net.sf.jsqlparser.util.validation.metadata.NamedObject.user;
-
 /**
  * 用户 服务实现
  *
@@ -68,7 +66,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private static final int LOGIN_MAX_FAILURES = 5 ;
 
     private final UserSupportMapper userSupportMapper;
-    private final DormSupportMapper dormOptionMapper;
+    private final DormService dormService;
     private final RedisUtils redisUtils;
     private final CaptchaService captchaService;
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
@@ -228,15 +226,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         // 宿舍完整路径
         if (user.getDormRoomId() != null) {
-            userInfoVO.setDormPath(dormOptionMapper.selectDormPath(user.getDormRoomId()));
+            userInfoVO.setDormPath(dormService.getRoomPath(user.getDormRoomId()));
         }
         return userInfoVO;
     }
 
     @Override
     public void updateProfile(ProfileUpdateDTO profileUpdateDTO) {
-        if (profileUpdateDTO.getDormRoomId() != null && userSupportMapper.countDormRoom(profileUpdateDTO.getDormRoomId()) == 0) {
-            throw new BusinessException("宿舍不存在");
+        String roomPath = dormService.getRoomPath(profileUpdateDTO.getDormRoomId());
+        if (roomPath == null) {
+            throw new BusinessException(UserErrorCode.DORM_ROOM_NOT_FOUND);
         }
         User user = new User();
         user.setId(StpUtil.getLoginIdAsLong());

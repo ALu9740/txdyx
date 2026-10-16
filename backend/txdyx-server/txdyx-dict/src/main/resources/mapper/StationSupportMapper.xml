@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.txdyx.dict.mapper.StationSupportMapper">
+
+    <!-- 统计引用该驿站的订单数 -->
+    <select id="countStationOrderRef" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM orders WHERE station_id = #{stationId} AND is_deleted = 0
+    </select>
+
+</mapper>

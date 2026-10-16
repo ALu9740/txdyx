@@ -1,4 +1,4 @@
-package com.txdyx.user.vo;
+package com.txdyx.dict.vo;
 
 import lombok.Data;
 

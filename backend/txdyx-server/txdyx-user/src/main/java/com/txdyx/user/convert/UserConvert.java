@@ -1,11 +1,9 @@
 package com.txdyx.user.convert;
 
-import com.txdyx.user.dto.RegisterDTO;
 import com.txdyx.user.entity.User;
 import com.txdyx.user.vo.AdminUserVO;
 import com.txdyx.user.vo.UserInfoVO;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
 import java.util.List;

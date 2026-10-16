@@ -1,8 +1,8 @@
-package com.txdyx.user.controller;
+package com.txdyx.dict.controller;
 
 import com.txdyx.common.core.Result;
-import com.txdyx.user.service.DormService;
-import com.txdyx.user.vo.DormOptionVO;
+import com.txdyx.dict.service.DormService;
+import com.txdyx.dict.vo.DormOptionVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,7 +15,7 @@ import java.util.List;
  * 宿舍 控制器
  *
  * @author Alu
- * @date 2026-10-13
+ * @date 2026-10-16
  */
 @RestController
 @RequestMapping("/api/dorm")

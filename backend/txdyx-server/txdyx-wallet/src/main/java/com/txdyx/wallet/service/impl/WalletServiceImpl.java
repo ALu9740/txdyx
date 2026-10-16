@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.exception.BusinessException;
+import com.txdyx.wallet.convert.WalletConvert;
 import com.txdyx.wallet.dto.AdminTransactionPageDTO;
 import com.txdyx.wallet.dto.RechargeDTO;
 import com.txdyx.wallet.dto.TransactionPageDTO;
@@ -58,10 +59,7 @@ public class WalletServiceImpl implements WalletService {
         if (wallet == null) {
             throw new BusinessException(WalletErrorCode.WALLET_NOT_FOUND);
         }
-        // 构建余额VO
-        WalletVO vo = new WalletVO();
-        vo.setUserId(userId);
-        vo.setBalance(wallet.getBalance());
+        WalletVO vo = WalletConvert.INSTANCE.toWalletVO(wallet);
         return vo;
     }
 
@@ -79,7 +77,7 @@ public class WalletServiceImpl implements WalletService {
         // 执行查询
         IPage<WalletTransaction> result = walletTransactionMapper.selectPage(page, wrapper);
         // 构建流水VO列表
-        List<TransactionVO> records = result.getRecords().stream().map(this::toTransactionVO).toList();
+        List<TransactionVO> records = WalletConvert.INSTANCE.toTransactionVOList(result.getRecords());
         // 构建分页结果
         PageResult<TransactionVO> pageResult = PageResult.of(result.getTotal(), result.getCurrent(), result.getSize(), records);
         return pageResult;
@@ -142,27 +140,8 @@ public class WalletServiceImpl implements WalletService {
         transaction.setRemark(remark);
         walletTransactionMapper.insert(transaction);
         // 返回新余额
-        WalletVO vo = new WalletVO();
-        vo.setUserId(userId);
+        WalletVO vo = WalletConvert.INSTANCE.toWalletVO(wallet);
         vo.setBalance(after);
-        return vo;
-    }
-
-    /**
-     * 实体转 C 端 VO
-     */
-    private TransactionVO toTransactionVO(WalletTransaction transaction) {
-        TransactionVO vo = new TransactionVO();
-        vo.setId(transaction.getId());
-        vo.setType(transaction.getType());
-        vo.setAmount(transaction.getAmount());
-        vo.setBalanceBefore(transaction.getBalanceBefore());
-        vo.setBalanceAfter(transaction.getBalanceAfter());
-        vo.setOrderNo(transaction.getOrderNo());
-        vo.setPayChannel(transaction.getPayChannel());
-        vo.setStatus(transaction.getStatus());
-        vo.setRemark(transaction.getRemark());
-        vo.setCreatedAt(transaction.getCreatedAt());
         return vo;
     }
 }

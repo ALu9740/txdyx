@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.txdyx.user.mapper.DormSupportMapper">
+<mapper namespace="com.txdyx.dict.mapper.DormSupportMapper">
 
     <!-- 宿舍区列表 -->
-    <select id="selectAreas" resultType="com.txdyx.user.vo.DormOptionVO">
+    <select id="selectAreas" resultType="com.txdyx.dict.vo.DormOptionVO">
         SELECT id, name FROM dorm_area WHERE is_deleted = 0 ORDER BY id
     </select>
 
     <!-- 按宿舍区查楼栋 -->
-    <select id="selectBuildings" resultType="com.txdyx.user.vo.DormOptionVO">
+    <select id="selectBuildings" resultType="com.txdyx.dict.vo.DormOptionVO">
         SELECT id, name FROM dorm_building WHERE area_id = #{areaId} AND is_deleted = 0 ORDER BY id
     </select>
 
     <!-- 按楼栋查楼层 -->
-    <select id="selectFloors" resultType="com.txdyx.user.vo.DormOptionVO">
+    <select id="selectFloors" resultType="com.txdyx.dict.vo.DormOptionVO">
         SELECT id, CONCAT(floor_num, '层') AS name
         FROM dorm_floor
         WHERE building_id = #{buildingId} AND is_deleted = 0
@@ -22,7 +22,7 @@
     </select>
 
     <!-- 按楼层查房间 -->
-    <select id="selectRooms" resultType="com.txdyx.user.vo.DormOptionVO">
+    <select id="selectRooms" resultType="com.txdyx.dict.vo.DormOptionVO">
         SELECT id, room_num AS name FROM dorm_room WHERE floor_id = #{floorId} AND is_deleted = 0 ORDER BY room_num
     </select>
 
@@ -34,6 +34,11 @@
                  JOIN dorm_building b ON f.building_id = b.id AND b.is_deleted = 0
                  JOIN dorm_area a ON b.area_id = a.id AND a.is_deleted = 0
         WHERE r.id = #{roomId} AND r.is_deleted = 0
+    </select>
+
+    <!-- 统计绑定该房间的用户数 -->
+    <select id="countRoomUserRef" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM `user` WHERE dorm_room_id = #{roomId} AND is_deleted = 0
     </select>
 
 </mapper>
