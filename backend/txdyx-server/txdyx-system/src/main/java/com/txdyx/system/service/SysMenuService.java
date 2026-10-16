@@ -41,4 +41,11 @@ public interface SysMenuService extends IService<SysMenu> {
      * @param id 菜单ID
      */
     void delete(Long id);
+
+    /**
+     * 当前登录用户的可见菜单树（仅 menuType=1 且可见且启用的菜单）
+     *
+     * @return 菜单树
+     */
+    List<SysMenuTreeVO> myTree();
 }

@@ -17,13 +17,10 @@
             <groupId>com.txdyx</groupId>
             <artifactId>txdyx-common</artifactId>
         </dependency>
-
-        <!-- TIANAI-CAPTCHA 行为验证码：注册/登录人机校验
-             文字点选(请依次点击文字): imageCaptchaApplication.generateCaptcha(CaptchaTypeConstant.WORD_IMAGE_CLICK)
-             检测到 spring-data-redis (经 txdyx-common 传递) 后，验证码数据自动存入 Redis -->
+        <!-- Spring Mail -->
         <dependency>
-            <groupId>cloud.tianai.captcha</groupId>
-            <artifactId>tianai-captcha-springboot-starter</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
     </dependencies>
 </project>

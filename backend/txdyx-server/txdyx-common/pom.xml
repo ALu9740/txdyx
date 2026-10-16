@@ -13,6 +13,13 @@
     <description>公共基础模块：工具类、全局异常、统一返回体、基础配置</description>
 
     <dependencies>
+
+        <!-- TIANAI-CAPTCHA 行为验证码 -->
+        <dependency>
+            <groupId>cloud.tianai.captcha</groupId>
+            <artifactId>tianai-captcha-springboot-starter</artifactId>
+        </dependency>
+
         <!-- Web 与 校验 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

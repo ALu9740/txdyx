@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.txdyx.user.mapper.DormSupportMapper">
+
+    <!-- 宿舍区列表 -->
+    <select id="selectAreas" resultType="com.txdyx.user.vo.DormOptionVO">
+        SELECT id, name FROM dorm_area WHERE is_deleted = 0 ORDER BY id
+    </select>
+
+    <!-- 按宿舍区查楼栋 -->
+    <select id="selectBuildings" resultType="com.txdyx.user.vo.DormOptionVO">
+        SELECT id, name FROM dorm_building WHERE area_id = #{areaId} AND is_deleted = 0 ORDER BY id
+    </select>
+
+    <!-- 按楼栋查楼层 -->
+    <select id="selectFloors" resultType="com.txdyx.user.vo.DormOptionVO">
+        SELECT id, CONCAT(floor_num, '层') AS name
+        FROM dorm_floor
+        WHERE building_id = #{buildingId} AND is_deleted = 0
+        ORDER BY floor_num
+    </select>
+
+    <!-- 按楼层查房间 -->
+    <select id="selectRooms" resultType="com.txdyx.user.vo.DormOptionVO">
+        SELECT id, room_num AS name FROM dorm_room WHERE floor_id = #{floorId} AND is_deleted = 0 ORDER BY room_num
+    </select>
+
+    <!-- 拼接宿舍完整路径，如：八区 九栋 1层 101 -->
+    <select id="selectDormPath" resultType="java.lang.String">
+        SELECT CONCAT(a.name, ' ', b.name, ' ', f.floor_num, '层 ', r.room_num)
+        FROM dorm_room r
+                 JOIN dorm_floor f ON r.floor_id = f.id AND f.is_deleted = 0
+                 JOIN dorm_building b ON f.building_id = b.id AND b.is_deleted = 0
+                 JOIN dorm_area a ON b.area_id = a.id AND a.is_deleted = 0
+        WHERE r.id = #{roomId} AND r.is_deleted = 0
+    </select>
+
+</mapper>

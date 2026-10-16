@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.txdyx.system.mapper.SysRoleMenuMapper">
+
+    <!-- 物理删除角色的全部菜单关联（绕开 @TableLogic 逻辑删除） -->
+    <delete id="physicalDeleteByRoleId">
+        DELETE FROM sys_role_menu WHERE role_id = #{roleId}
+    </delete>
+
+</mapper>

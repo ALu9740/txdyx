@@ -116,8 +116,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         }
         // 删除角色
         removeById(id);
-        // 删除角色下的菜单
-        sysRoleMenuMapper.delete(new LambdaQueryWrapper<SysRoleMenu>().eq(SysRoleMenu::getRoleId, id));
+        // 物理删除角色下的菜单
+        sysRoleMenuMapper.physicalDeleteByRoleId(id);
     }
 
     @Override
@@ -127,8 +127,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         if (getById(sysRoleMenuAssignDTO.getRoleId()) == null){
             throw new BusinessException("角色不存在");
         }
-        // 删除角色下的菜单
-        sysRoleMenuMapper.delete(new LambdaQueryWrapper<SysRoleMenu>().eq(SysRoleMenu::getRoleId, sysRoleMenuAssignDTO.getRoleId()));
+        // 物理删除角色下的菜单
+        sysRoleMenuMapper.physicalDeleteByRoleId(sysRoleMenuAssignDTO.getRoleId());
         // 校验菜单ID列表是否为空
         if (CollUtil.isEmpty(sysRoleMenuAssignDTO.getMenuIds())){
             return; //空数组 = 清空

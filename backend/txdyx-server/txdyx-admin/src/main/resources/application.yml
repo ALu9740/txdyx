@@ -80,6 +80,8 @@ spring:
             enable: true
 # MyBatis-Plus 配置
 mybatis-plus:
+  # Mapper XML 文件位置
+  mapper-locations: classpath*:mapper/**/*.xml
   # 是否显示 banner
   banner: false
   configuration:
@@ -122,6 +124,9 @@ captcha:
     default: 120000
     # 文字点选验证码有效期期时间 （默认 3 分钟）
     WORD_IMAGE_CLICK: 180000
+  # 字体路径
+  font-path:
+    - classpath:META-INF/cut-image/template/fonts/SIMSUN.TTC
 # MinIO 对象存储配置
 minio:
   # MinIO 服务器地址

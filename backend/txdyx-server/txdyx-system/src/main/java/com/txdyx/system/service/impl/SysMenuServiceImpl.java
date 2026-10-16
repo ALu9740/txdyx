@@ -1,5 +1,6 @@
 package com.txdyx.system.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.txdyx.common.exception.BusinessException;
@@ -8,6 +9,7 @@ import com.txdyx.system.dto.SysMenuSaveDTO;
 import com.txdyx.system.entity.SysMenu;
 import com.txdyx.system.entity.SysRoleMenu;
 import com.txdyx.system.mapper.SysMenuMapper;
+import com.txdyx.system.mapper.SysPermissionMapper;
 import com.txdyx.system.mapper.SysRoleMenuMapper;
 import com.txdyx.system.service.SysMenuService;
 import com.txdyx.system.vo.SysMenuTreeVO;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -31,6 +34,8 @@ import java.util.stream.Collectors;
 public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> implements SysMenuService {
 
     private final SysRoleMenuMapper sysRoleMenuMapper;
+    private final SysMenuMapper sysMenuMapper;
+    private final SysPermissionMapper sysPermissionMapper;
 
     @Override
     public List<SysMenuTreeVO> listMenuTree() {
@@ -99,6 +104,51 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
         removeById(id);
         // 删除角色菜单关联
         sysRoleMenuMapper.delete(new LambdaQueryWrapper<SysRoleMenu>().eq(SysRoleMenu::getMenuId, id));
+    }
+
+    @Override
+    public List<SysMenuTreeVO> myTree() {
+        // 获取当前用户ID
+        Long userId = StpUtil.getLoginIdAsLong();
+        // 查用户角色（无角色返回空树）
+        Long roleId = sysPermissionMapper.selectRoleIdByUserId(userId);
+        if (roleId == null) {
+            return List.of();
+        }
+        // 查角色已分配的菜单ID
+        List<SysRoleMenu> roleMenus = sysRoleMenuMapper.selectList(
+                new LambdaQueryWrapper<SysRoleMenu>().eq(SysRoleMenu::getRoleId, roleId));
+        if (roleMenus.isEmpty()) {
+            return List.of();
+        }
+        List<Long> menuIds = roleMenus.stream().map(SysRoleMenu::getMenuId).distinct().toList();
+        // 只取可见、启用、类型为菜单（menuType=1）的节点，按钮权限不进侧边栏
+        List<SysMenu> menus = lambdaQuery()
+                .in(SysMenu::getId, menuIds)
+                .eq(SysMenu::getMenuType, 1)
+                .eq(SysMenu::getVisibility, 1)
+                .eq(SysMenu::getStatus, 0)
+                .orderByAsc(SysMenu::getSortOrder)
+                .list();
+        if (menus.isEmpty()) {
+            return List.of();
+        }
+        // 组树：与 listMenuTree 相同算法，但只在可见节点集合内挂父子关系
+        List<SysMenuTreeVO> voList = menus.stream().map(SysMenuConvert.INSTANCE::toTreeVO).toList();
+        Map<Long, List<SysMenuTreeVO>> grouped = voList.stream()
+                .collect(Collectors.groupingBy(SysMenuTreeVO::getParentId));
+        voList.forEach(n -> n.setChildren(grouped.getOrDefault(n.getId(), new ArrayList<>())));
+        // 只返回可见集合内的根节点，避免被逻辑删除父节点带出孤儿
+        Set<Long> visibleIds = voList.stream().map(SysMenuTreeVO::getId).collect(Collectors.toSet());
+        return voList.stream()
+                .filter(n -> n.getParentId() == null || n.getParentId() == 0 || !visibleIds.contains(n.getParentId()))
+                .map(n -> {
+                    if (n.getParentId() != null && n.getParentId() != 0 && !visibleIds.contains(n.getParentId())) {
+                        n.setParentId(0L);
+                    }
+                    return n;
+                })
+                .toList();
     }
 
     //检查父菜单是否存在

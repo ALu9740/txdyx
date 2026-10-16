@@ -1,5 +1,6 @@
 package com.txdyx.common.exception;
 
+import com.txdyx.common.core.IErrorCode;
 import com.txdyx.common.core.ResultCode;
 import lombok.Getter;
 
@@ -32,4 +33,10 @@ public class BusinessException extends RuntimeException {
         super(message);
         this.code = code;
     }
+
+    public BusinessException(IErrorCode errorCode) {
+        super(errorCode.getMessage());
+        this.code = errorCode.getCode();
+    }
+
 }
