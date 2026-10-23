@@ -1,5 +1,6 @@
 package com.txdyx.dict.mapper;
 
+import com.txdyx.dict.vo.DormChainVO;
 import com.txdyx.dict.vo.DormOptionVO;
 import org.apache.ibatis.annotations.Param;
 
@@ -59,4 +60,12 @@ public interface DormSupportMapper {
      * @return 绑定用户数
      */
     Long countRoomUserRef(@Param("roomId") Long roomId);
+
+    /**
+     * 按房间ID反查宿舍层级链（区→楼栋→楼层→房间）
+     *
+     * @param roomId 房间ID
+     * @return 层级链节点列表
+     */
+    List<DormChainVO> selectDormChain(@Param("roomId") Long roomId);
 }

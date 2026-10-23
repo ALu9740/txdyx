@@ -1,8 +1,10 @@
 package com.txdyx.user.vo;
 
+import com.txdyx.dict.vo.DormChainVO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 用户信息 VO
@@ -53,4 +55,9 @@ public class UserInfoVO {
      * 宿舍完整路径，如：八区 九栋 1层 101
      */
     private String dormPath;
+
+    /**
+     * 宿舍层级链（1区/2楼栋/3楼层/4房间），下单页回填四级选择用
+     */
+    private List<DormChainVO> dormChain;
 }

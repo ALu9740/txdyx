@@ -41,4 +41,30 @@
         SELECT COUNT(*) FROM `user` WHERE dorm_room_id = #{roomId} AND is_deleted = 0
     </select>
 
+    <!-- 按房间反查四级层级链：1区/2楼栋/3楼层/4房间 -->
+    <select id="selectDormChain" resultType="com.txdyx.dict.vo.DormChainVO">
+        SELECT 1 AS level, a.id AS id, a.name AS name
+        FROM dorm_room r
+                 JOIN dorm_floor f ON r.floor_id = f.id AND f.is_deleted = 0
+                 JOIN dorm_building b ON f.building_id = b.id AND b.is_deleted = 0
+                 JOIN dorm_area a ON b.area_id = a.id AND a.is_deleted = 0
+        WHERE r.id = #{roomId} AND r.is_deleted = 0
+        UNION ALL
+        SELECT 2 AS level, b.id, b.name
+        FROM dorm_room r
+                 JOIN dorm_floor f ON r.floor_id = f.id AND f.is_deleted = 0
+                 JOIN dorm_building b ON f.building_id = b.id AND b.is_deleted = 0
+        WHERE r.id = #{roomId} AND r.is_deleted = 0
+        UNION ALL
+        SELECT 3 AS level, f.id, CONCAT(f.floor_num, '层')
+        FROM dorm_room r
+                 JOIN dorm_floor f ON r.floor_id = f.id AND f.is_deleted = 0
+        WHERE r.id = #{roomId} AND r.is_deleted = 0
+        UNION ALL
+        SELECT 4 AS level, r.id, r.room_num
+        FROM dorm_room r
+        WHERE r.id = #{roomId} AND r.is_deleted = 0
+        ORDER BY level
+    </select>
+
 </mapper>

@@ -17,6 +17,7 @@ import com.txdyx.dict.mapper.DormFloorMapper;
 import com.txdyx.dict.mapper.DormRoomMapper;
 import com.txdyx.dict.mapper.DormSupportMapper;
 import com.txdyx.dict.service.DormService;
+import com.txdyx.dict.vo.DormChainVO;
 import com.txdyx.dict.vo.DormOptionVO;
 import com.txdyx.dict.vo.DormTreeVO;
 import lombok.RequiredArgsConstructor;
@@ -314,6 +315,11 @@ public class DormServiceImpl implements DormService {
         }
         // 删除宿舍
         dormRoomMapper.deleteById(id);
+    }
+
+    @Override
+    public List<DormChainVO> getRoomChain(Long roomId) {
+        return dormSupportMapper.selectDormChain(roomId);
     }
 
 

@@ -18,6 +18,14 @@ spring:
   application:
     # 应用名称
     name: txdyx-admin
+  servlet:
+    multipart:
+      # 是否启用文件上传
+      enabled: true
+      # 单文件上限 10MB
+      max-file-size: 10MB
+      # 单次请求上限 10MB
+      max-request-size: 10MB
   # 线程配置
   threads:
     virtual:
@@ -142,3 +150,12 @@ logging:
   level:
     # 日志级别
     com.txdyx: debug
+# 管理端配置
+management:
+  health:
+    cassandra:
+      # 是否启用 Cassandra 健康检查
+      enabled: false
+    rabbit:
+      # RabbitMQ 未接入前关闭其健康检查，避免 /actuator/health 误报 DOWN
+      enabled: false

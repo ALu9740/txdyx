@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.txdyx.order.mapper.OrderSupportMapper">
+
+    <!-- 接单大厅：骑手可见，绝不返回 pickup_code -->
+    <select id="selectPool" resultType="com.txdyx.order.vo.OrderPoolVO">
+        SELECT o.id, o.order_no AS orderNo, s.name AS stationName,
+               o.delivery_address AS deliveryAddress, o.express_desc AS expressDesc,
+               o.bounty, o.expect_time AS expectTime, o.created_at AS createTime
+        FROM orders o
+                 JOIN station s ON o.station_id = s.id AND s.is_deleted = 0
+        WHERE o.status = 1 AND o.is_deleted = 0
+        ORDER BY o.bounty DESC, o.created_at ASC
+    </select>
+
+    <!-- 发单人列表：peer=骑手昵称 -->
+    <select id="selectUserOrders" resultType="com.txdyx.order.vo.MyOrderVO">
+        SELECT o.id, o.order_no AS orderNo, s.name AS stationName,
+        o.delivery_address AS deliveryAddress, o.express_desc AS expressDesc,
+        o.bounty, o.status, o.expect_time AS expectTime, o.created_at AS createTime,
+        ru.nickname AS peerNickname
+        FROM orders o
+        JOIN station s ON o.station_id = s.id AND s.is_deleted = 0
+        LEFT JOIN `user` ru ON o.rider_id = ru.id AND ru.is_deleted = 0
+        WHERE o.user_id = #{userId} AND o.is_deleted = 0
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+        ORDER BY o.id DESC
+    </select>
+
+    <!-- 骑手接单列表：peer=发单人昵称 -->
+    <select id="selectRiderOrders" resultType="com.txdyx.order.vo.MyOrderVO">
+        SELECT o.id, o.order_no AS orderNo, s.name AS stationName,
+        o.delivery_address AS deliveryAddress, o.express_desc AS expressDesc,
+        o.bounty, o.status, o.expect_time AS expectTime, o.created_at AS createTime,
+        uu.nickname AS peerNickname
+        FROM orders o
+        JOIN station s ON o.station_id = s.id AND s.is_deleted = 0
+        LEFT JOIN `user` uu ON o.user_id = uu.id AND uu.is_deleted = 0
+        WHERE o.rider_id = #{riderUserId} AND o.is_deleted = 0
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+        ORDER BY o.id DESC
+    </select>
+
+    <!-- 管理端分页 -->
+    <select id="selectAdminPage" resultType="com.txdyx.order.vo.AdminOrderVO">
+        SELECT o.id, o.order_no AS orderNo,
+        uu.student_no AS userStudentNo, uu.nickname AS userNickname,
+        ru.nickname AS riderNickname,
+        s.name AS stationName, o.pickup_code AS pickupCode,
+        o.express_desc AS expressDesc, o.delivery_address AS deliveryAddress,
+        o.bounty, o.status, o.created_at AS createTime, o.pay_time AS payTime,
+        o.complete_time AS completeTime, o.cancel_time AS cancelTime,
+        o.cancel_reason AS cancelReason
+        FROM orders o
+        JOIN station s ON o.station_id = s.id AND s.is_deleted = 0
+        JOIN `user` uu ON o.user_id = uu.id AND uu.is_deleted = 0
+        LEFT JOIN `user` ru ON o.rider_id = ru.id AND ru.is_deleted = 0
+        WHERE o.is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (o.order_no LIKE CONCAT('%', #{keyword}, '%')
+            OR uu.student_no LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+        ORDER BY o.id DESC
+    </select>
+
+    <!-- 详情：发单人/骑手/驿站一次联全；ownerUserId/orderRiderId 供 Service 做身份裁剪 -->
+    <select id="selectDetail" resultType="com.txdyx.order.vo.OrderDetailVO">
+        SELECT o.id, o.order_no AS orderNo,
+               uu.nickname AS userNickname, uu.student_no AS userStudentNo,
+               ru.nickname AS riderNickname,
+               uu.id AS ownerUserId, o.rider_id AS orderRiderId,
+               s.name AS stationName, o.pickup_code AS pickupCode,
+               o.express_desc AS expressDesc, o.delivery_address AS deliveryAddress,
+               o.bounty, o.status, o.expect_time AS expectTime,
+               o.created_at AS createTime, o.pay_time AS payTime,
+               o.accept_time AS acceptTime, o.pickup_time AS pickupTime,
+               o.deliver_time AS deliverTime, o.complete_time AS completeTime,
+               o.cancel_time AS cancelTime, o.cancel_reason AS cancelReason
+        FROM orders o
+                 JOIN station s ON o.station_id = s.id AND s.is_deleted = 0
+                 JOIN `user` uu ON o.user_id = uu.id AND uu.is_deleted = 0
+                 LEFT JOIN `user` ru ON o.rider_id = ru.id AND ru.is_deleted = 0
+        WHERE o.order_no = #{orderNo} AND o.is_deleted = 0
+    </select>
+
+    <!-- 今日成交额 -->
+    <select id="selectTodayAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(bounty), 0)
+        FROM orders
+        WHERE status = 5 AND complete_time >= CURDATE() AND is_deleted = 0
+    </select>
+
+    <!-- 近 7 日每日新增订单数 -->
+    <select id="selectTrendCreated" resultType="com.txdyx.order.vo.DashboardStatsVO$TrendItem">
+        SELECT DATE_FORMAT(created_at, '%m-%d') AS date, COUNT(*) AS created
+        FROM orders
+        WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) AND is_deleted = 0
+        GROUP BY DATE_FORMAT(created_at, '%m-%d')
+    </select>
+
+    <!-- 近 7 日每日完成订单数与成交额 -->
+    <select id="selectTrendCompleted" resultType="com.txdyx.order.vo.DashboardStatsVO$TrendItem">
+        SELECT DATE_FORMAT(complete_time, '%m-%d') AS date, COUNT(*) AS completed,
+               COALESCE(SUM(bounty), 0) AS amount
+        FROM orders
+        WHERE status = 5 AND complete_time >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) AND is_deleted = 0
+        GROUP BY DATE_FORMAT(complete_time, '%m-%d')
+    </select>
+
+    <!-- 状态分布 -->
+    <select id="selectStatusCounts" resultType="com.txdyx.order.vo.DashboardStatsVO$StatusCount">
+        SELECT status, COUNT(*) AS count
+        FROM orders
+        WHERE is_deleted = 0
+        GROUP BY status
+    </select>
+
+    <!-- 驿站单量 TOP5 -->
+    <select id="selectStationRank" resultType="com.txdyx.order.vo.DashboardStatsVO$StationCount">
+        SELECT s.name AS stationName, COUNT(*) AS count
+        FROM orders o
+            JOIN station s ON o.station_id = s.id AND s.is_deleted = 0
+        WHERE o.is_deleted = 0
+        GROUP BY o.station_id, s.name
+        ORDER BY COUNT(*) DESC
+            LIMIT 5
+    </select>
+
+    <!-- 骑手完成订单排行 TOP5 -->
+    <select id="selectRiderRank" resultType="com.txdyx.order.vo.DashboardStatsVO$RiderCount">
+        SELECT ru.nickname AS nickname, COUNT(*) AS count
+        FROM orders o
+            LEFT JOIN `user` ru ON o.rider_id = ru.id AND ru.is_deleted = 0
+        WHERE o.status = 5 AND o.is_deleted = 0 AND o.rider_id IS NOT NULL
+        GROUP BY o.rider_id, ru.nickname
+        ORDER BY COUNT(*) DESC
+            LIMIT 5
+    </select>
+
+</mapper>

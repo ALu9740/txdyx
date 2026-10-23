@@ -4,6 +4,7 @@ import com.txdyx.dict.dto.DormAreaDTO;
 import com.txdyx.dict.dto.DormBuildingDTO;
 import com.txdyx.dict.dto.DormFloorDTO;
 import com.txdyx.dict.dto.DormRoomDTO;
+import com.txdyx.dict.vo.DormChainVO;
 import com.txdyx.dict.vo.DormOptionVO;
 import com.txdyx.dict.vo.DormTreeVO;
 
@@ -150,4 +151,12 @@ public interface DormService {
      * @param id 宿舍区楼栋房间ID
      */
     void deleteRoom(Long id);
+
+    /**
+     * 按房间反查宿舍层级链（1区/2楼栋/3楼层/4房间）
+     *
+     * @param roomId 房间ID
+     * @return 层级链节点列表
+     */
+    List<DormChainVO> getRoomChain(Long roomId);
 }

@@ -12,6 +12,7 @@ import com.txdyx.common.exception.BusinessException;
 import com.txdyx.common.util.MinioUtils;
 import com.txdyx.common.util.RedisUtils;
 import com.txdyx.dict.service.DormService;
+import com.txdyx.dict.vo.DormChainVO;
 import com.txdyx.user.convert.UserConvert;
 import com.txdyx.user.dto.*;
 import com.txdyx.user.entity.User;
@@ -224,9 +225,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (StrUtil.isNotBlank(user.getAvatar())) {
             userInfoVO.setAvatarUrl(minioUtils.getPreviewUrl(user.getAvatar()));
         }
-        // 宿舍完整路径
+        // 宿舍完整路径 + 层级链
         if (user.getDormRoomId() != null) {
             userInfoVO.setDormPath(dormService.getRoomPath(user.getDormRoomId()));
+            List<DormChainVO> chain = dormService.getRoomChain(user.getDormRoomId());
+            if (chain != null && chain.size() == 4) {
+                userInfoVO.setDormChain(chain);
+            }
         }
         return userInfoVO;
     }
