@@ -1,0 +1,72 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/login",
+      "style": { "navigationBarTitleText": "登录" }
+    },
+    {
+      "path": "pages/register/register",
+      "style": { "navigationBarTitleText": "注册" }
+    },
+    {
+      "path": "pages/forgot/forgot",
+      "style": { "navigationBarTitleText": "重置密码" }
+    },
+    {
+      "path": "pages/profile/profile",
+      "style": { "navigationBarTitleText": "我的" }
+    },
+    {
+      "path": "pages/profile-edit/profile-edit",
+      "style": { "navigationBarTitleText": "编辑资料", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/password/password",
+      "style": { "navigationBarTitleText": "修改密码", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/rider/apply",
+      "style": { "navigationBarTitleText": "骑手中心", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/wallet/wallet",
+      "style": { "navigationBarTitleText": "我的钱包", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/order/create",
+      "style": { "navigationBarTitleText": "发布代取单", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/order/my",
+      "style": { "navigationBarTitleText": "我的订单", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/order/detail",
+      "style": { "navigationBarTitleText": "订单详情", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/order/pool",
+      "style": {
+        "navigationBarTitleText": "接单大厅",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/order/rider-list",
+      "style": { "navigationBarTitleText": "我的接单", "navigationStyle": "custom" }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "同学带一下",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F5F6FA"
+  },
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^uni-(.*)": "@dcloudio/uni-ui/lib/uni-$1/uni-$1.vue"
+    }
+  }
+}

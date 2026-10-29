@@ -1,0 +1,97 @@
+/* ===== 同学带一下 · 管理后台设计令牌（framed-sheet 方向，seed 43522719）=====
+ * 结构：L 形着色框架（侧栏 + 顶栏同一底色、无分隔线）+ 白色内页
+ *       （内页自右侧、底部向窗口内缩 8px，1px 边、16px 圆角、无阴影）。
+ * 色彩预算 <3%：品牌蓝只出现在 logo、每屏唯一主动作与数据上，框架一律灰。
+ * 表格：无表头色带、无斑马纹，12px 灰色小写表头，数字右对齐 + 等宽数字。
+ */
+:root {
+  /* 品牌与框架 */
+  --brand: #2563eb;
+  --frame: #f6f7f9; /* 框架底：品牌蓝的低饱和蓝灰阶 */
+  --frame-deep: #e8edf4; /* 更深一档的框架色：登录页等独立场景，衬托白色卡纸 */
+  --sheet: #ffffff;
+  --sheet-edge: #e9ebee;
+  --ink: #1f2329;
+  --ink-2: #4b5563;
+  --ink-3: #6b7280; /* 承载文字的最浅灰（白底 4.5:1） */
+
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #5c85e8;
+  --el-color-primary-light-5: #8dabf0;
+  --el-color-primary-light-7: #bfd1f7;
+  --el-color-primary-light-8: #d7e1fa;
+  --el-color-primary-light-9: #eef3fd;
+  --el-color-primary-dark-2: #1d4ed8;
+  --el-border-radius-base: 6px;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
+  background: var(--frame);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 卡片：1px 边框代替阴影，圆角随内页 16 递减为 12 */
+.el-card {
+  border: 1px solid var(--sheet-edge);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.el-card__header {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ink);
+  border-bottom: 1px solid #f2f3f5;
+}
+
+/* 表格：无表头色带、无斑马纹；灰色小写表头；悬停为中性灰 */
+.el-table {
+  --el-table-header-bg-color: #ffffff;
+  --el-table-header-text-color: var(--ink-3);
+  --el-table-row-hover-bg-color: #f7f8fa;
+  --el-table-border-color: #f2f3f5;
+  font-variant-numeric: tabular-nums;
+}
+
+.el-table th.el-table__cell {
+  font-weight: 400;
+  font-size: 12px;
+  background: #ffffff;
+}
+
+.el-table .el-table__cell {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 弹窗圆角 */
+.el-dialog {
+  border-radius: 12px;
+}
+
+.el-button {
+  font-weight: 500;
+}
+
+/* 标签：一律小号浅底深字 */
+.el-tag {
+  font-size: 12px;
+}
+
+/* 分页：激活页用近墨色，蓝色留给数据 */
+.el-pagination {
+  font-variant-numeric: tabular-nums;
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+  background: var(--ink);
+}

@@ -1,0 +1,448 @@
+<template>
+  <view class="page">
+    <nav-bar-back title="骑手中心" />
+    <!-- 申请表单：首次申请 / 被驳回重新提交 -->
+    <view v-if="view === 'form'" class="card">
+      <view class="section-title">{{ isReapply ? '重新提交申请' : '成为校园骑手' }}</view>
+      <view class="section-desc">提交真实姓名与学生证照片，管理员审核通过后即可接单</view>
+
+      <view class="form-item">
+        <view class="form-label">真实姓名</view>
+        <input
+          class="input"
+          v-model="form.realName"
+          placeholder="请输入真实姓名"
+          placeholder-class="placeholder"
+          maxlength="64"
+        />
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">学生证正面照（jpg / png，不超过 5MB）</view>
+        <view class="photo-box" @click="choosePhoto">
+          <image v-if="form.previewUrl" class="photo" :src="form.previewUrl" mode="aspectFill" />
+          <view v-else class="photo-placeholder">
+            <text class="photo-plus">+</text>
+            <text class="photo-tip">点击上传学生证</text>
+          </view>
+        </view>
+        <view v-if="uploading" class="uploading-tip">照片上传中...</view>
+      </view>
+
+      <view
+        class="btn-primary"
+        :class="{ disabled: !canSubmit || submitting }"
+        @click="submit"
+      >
+        {{ submitting ? '提交中...' : '提交申请' }}
+      </view>
+    </view>
+
+    <!-- 待审核 -->
+    <view v-else-if="view === 'pending'" class="card status-card">
+      <view class="status-icon waiting"></view>
+      <view class="status-title">申请审核中</view>
+      <view class="status-desc">材料已提交，请耐心等待管理员审核</view>
+      <view class="info-row" v-if="riderInfo.realName">
+        <text class="info-label">真实姓名</text>
+        <text class="info-value">{{ riderInfo.realName }}</text>
+      </view>
+      <view class="info-row" v-if="riderInfo.applicationTime">
+        <text class="info-label">提交时间</text>
+        <text class="info-value">{{ formatTime(riderInfo.applicationTime) }}</text>
+      </view>
+    </view>
+
+    <!-- 审核通过且正常：骑手信息 -->
+    <view v-else-if="view === 'rider'" class="card status-card">
+      <view class="status-icon success"></view>
+      <view class="status-title">你已是校园骑手</view>
+      <view class="rider-stats">
+        <view class="stat">
+          <view class="stat-num">{{ riderInfo.creditScore ?? 100 }}</view>
+          <view class="stat-label">信用分</view>
+        </view>
+        <view class="stat">
+          <view class="stat-num">{{ riderInfo.acceptCount ?? 0 }}</view>
+          <view class="stat-label">累计接单</view>
+        </view>
+      </view>
+      <view class="info-row">
+        <text class="info-label">真实姓名</text>
+        <text class="info-value">{{ riderInfo.realName || '-' }}</text>
+      </view>
+      <view class="info-row" v-if="riderInfo.auditTime">
+        <text class="info-label">通过时间</text>
+        <text class="info-value">{{ formatTime(riderInfo.auditTime) }}</text>
+      </view>
+      <view class="rider-entry">
+        <view class="entry-btn" @click="goPool">接单大厅</view>
+        <view class="entry-btn plain" @click="goRiderOrders">我的接单</view>
+      </view>
+    </view>
+
+    <!-- 审核通过但被禁用 -->
+    <view v-else-if="view === 'disabled'" class="card status-card">
+      <view class="status-icon error"></view>
+      <view class="status-title">骑手账号已被禁用</view>
+      <view class="status-desc">如有疑问请联系管理员</view>
+    </view>
+
+    <!-- 被驳回：原因 + 重新提交 -->
+    <view v-else-if="view === 'rejected'" class="card status-card">
+      <view class="status-icon error"></view>
+      <view class="status-title">申请未通过</view>
+      <view class="reject-reason">
+        <text class="info-label">驳回原因</text>
+        <text class="reason-text">{{ riderInfo.auditRemark || '未填写原因' }}</text>
+      </view>
+      <view class="btn-plain" @click="startReapply">重新提交申请</view>
+    </view>
+  </view>
+</template>
+
+<script setup>
+import { computed, reactive, ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import NavBarBack from '../../components/NavBarBack.vue'
+import { getMyRiderInfo, applyRider, uploadIdCardPhoto } from '../../api/rider'
+
+const riderInfo = ref(null)
+const loading = ref(false)
+const uploading = ref(false)
+const submitting = ref(false)
+const isReapply = ref(false)
+
+const form = reactive({
+  realName: '',
+  objectName: '',
+  previewUrl: ''
+})
+
+// 视图状态：form=申请表单 pending=审核中 rider=已是骑手 disabled=被禁用 rejected=被驳回
+const view = computed(() => {
+  const info = riderInfo.value
+  if (info === null) return 'form'
+  if (info.auditStatus === 0) return 'pending'
+  if (info.auditStatus === 2) return 'rejected'
+  // auditStatus === 1
+  return info.status === 1 ? 'disabled' : 'rider'
+})
+
+const canSubmit = computed(() => !!form.realName.trim() && !!form.objectName)
+
+onShow(() => {
+  if (loading.value) return
+  loading.value = true
+  getMyRiderInfo()
+    .then((data) => {
+      riderInfo.value = data || null
+    })
+    .catch(() => {
+      // 错误提示已由 request 层统一弹出
+    })
+    .finally(() => {
+      loading.value = false
+    })
+})
+
+function choosePhoto() {
+  if (uploading.value) return
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    success: (res) => {
+      const filePath = res.tempFilePaths[0]
+      uploading.value = true
+      uni.showLoading({ title: '上传中...' })
+      uploadIdCardPhoto(filePath)
+        .then((data) => {
+          form.objectName = data.objectName
+          form.previewUrl = data.previewUrl
+        })
+        .catch(() => {})
+        .finally(() => {
+          uploading.value = false
+          uni.hideLoading()
+        })
+    }
+  })
+}
+
+function goPool() {
+  uni.navigateTo({ url: '/pages/order/pool' })
+}
+
+function goRiderOrders() {
+  uni.navigateTo({ url: '/pages/order/rider-list' })
+}
+
+function startReapply() {
+  isReapply.value = true
+  form.realName = riderInfo.value?.realName || ''
+  form.objectName = ''
+  form.previewUrl = ''
+  // 让视图切换到表单模式（重新提交不改后端状态，直接本地切视图）
+  riderInfo.value = null
+}
+
+function submit() {
+  if (!canSubmit.value || submitting.value) return
+  submitting.value = true
+  applyRider({ realName: form.realName.trim(), idCardPhoto: form.objectName })
+    .then(() => {
+      uni.showToast({ title: '申请已提交', icon: 'success' })
+      // 重新拉取状态进入"审核中"视图
+      getMyRiderInfo().then((data) => {
+        riderInfo.value = data || null
+        isReapply.value = false
+      })
+    })
+    .catch(() => {})
+    .finally(() => {
+      submitting.value = false
+    })
+}
+
+function formatTime(value) {
+  return String(value || '').replace('T', ' ').slice(0, 19)
+}
+</script>
+
+<style scoped>
+.section-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.section-desc {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+  margin-bottom: 40rpx;
+}
+
+.input {
+  height: 88rpx;
+  background: #f5f6fa;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+}
+
+.placeholder {
+  color: #c0c4cc;
+}
+
+.photo-box {
+  margin-top: 4rpx;
+}
+
+.photo {
+  width: 320rpx;
+  height: 220rpx;
+  border-radius: 16rpx;
+}
+
+.photo-placeholder {
+  width: 320rpx;
+  height: 220rpx;
+  border-radius: 16rpx;
+  border: 2rpx dashed #c7d2fe;
+  background: #f8faff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+
+.photo-plus {
+  font-size: 64rpx;
+  color: #93b4f5;
+  line-height: 1;
+}
+
+.photo-tip {
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.uploading-tip {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #2563eb;
+}
+
+.status-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 64rpx 32rpx;
+}
+
+/* 状态符号用 CSS 画的环/勾/叉，不用 emoji */
+.status-icon {
+  position: relative;
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24rpx;
+}
+
+.status-icon.waiting {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.status-icon.waiting::after {
+  content: '';
+  width: 32rpx;
+  height: 32rpx;
+  border: 8rpx solid currentColor;
+  border-radius: 50%;
+}
+
+.status-icon.success {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.status-icon.success::after {
+  content: '';
+  width: 36rpx;
+  height: 20rpx;
+  border-left: 8rpx solid currentColor;
+  border-bottom: 8rpx solid currentColor;
+  transform: rotate(-45deg);
+  margin-top: -10rpx;
+}
+
+.status-icon.error {
+  background: #fde8e8;
+  color: #c0392b;
+}
+
+.status-icon.error::before,
+.status-icon.error::after {
+  content: '';
+  position: absolute;
+  width: 40rpx;
+  height: 8rpx;
+  background: currentColor;
+  border-radius: 4rpx;
+}
+
+.status-icon.error::before {
+  transform: rotate(45deg);
+}
+
+.status-icon.error::after {
+  transform: rotate(-45deg);
+}
+
+.status-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.status-desc {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+.rider-stats {
+  width: 100%;
+  display: flex;
+  gap: 24rpx;
+  margin: 40rpx 0;
+}
+
+.stat {
+  flex: 1;
+  background: #f8faff;
+  border-radius: 16rpx;
+  padding: 28rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-num {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+.stat-label {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.info-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-top: 1rpx solid #f0f1f5;
+  margin-top: 8rpx;
+}
+
+.info-label {
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+.info-value {
+  font-size: 26rpx;
+  color: #1f2937;
+}
+
+.reject-reason {
+  width: 100%;
+  margin: 32rpx 0;
+  background: #fef2f2;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.reason-text {
+  font-size: 28rpx;
+  color: #b91c1c;
+}
+.rider-entry {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 32rpx;
+}
+
+/* 接单大厅是本屏唯一主动作：品牌蓝平色药丸 */
+.entry-btn {
+  flex: 1;
+  height: 80rpx;
+  border-radius: 999rpx;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.entry-btn.plain {
+  background: #e8f0fe;
+  color: #1d4ed8;
+  border: 1px solid #c7dbfb;
+}
+</style>
