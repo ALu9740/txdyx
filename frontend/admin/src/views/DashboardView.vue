@@ -56,6 +56,43 @@
         </el-card>
       </el-col>
     </el-row>
+
+    <!-- 智能问数：自然语言 → 只读 SQL → 结果 + 总结 -->
+    <el-card shadow="never" class="mt16">
+      <template #header>智能问数</template>
+      <div class="ask-bar">
+        <el-input
+          v-model="question"
+          placeholder="用自然语言问运营数据，如：近 7 天哪个驿站的订单量最多？"
+          clearable
+          :disabled="asking"
+          @keyup.enter="ask"
+        />
+        <el-button type="primary" :loading="asking" @click="ask">问一下</el-button>
+      </div>
+      <div class="ask-examples">
+        <span
+          v-for="q in askExamples"
+          :key="q"
+          class="ask-chip"
+          @click="askExample(q)"
+        >{{ q }}</span>
+      </div>
+      <div v-if="answer" class="ask-result">
+        <div class="ask-summary">{{ answer.summary }}</div>
+        <el-table :data="answer.rows" size="small" max-height="320" class="ask-table">
+          <el-table-column
+            v-for="col in answer.columns"
+            :key="col"
+            :prop="col"
+            :label="col"
+            min-width="120"
+            show-overflow-tooltip
+          />
+        </el-table>
+        <div class="ask-sql">SQL：{{ answer.sql }}</div>
+      </div>
+    </el-card>
   </div>
 </template>
 
@@ -64,11 +101,42 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as echarts from 'echarts'
 import { useAuthStore } from '../stores/auth'
 import { adminOrderStats, adminDashboardStats } from '../api/order'
+import { aiDataQuery } from '../api/ai'
 
 const auth = useAuthStore()
 const stats = ref({})
 const dash = ref(null)
 const emptyTip = '暂无数据'
+
+/* ---------- 智能问数 ---------- */
+const question = ref('')
+const asking = ref(false)
+const answer = ref(null)
+const askExamples = [
+  '近 7 天哪个驿站的订单量最多？',
+  '今天的完成订单和成交额是多少？',
+  '本月新注册用户有多少？',
+  '待审核的骑手有几人？'
+]
+
+function askExample(q) {
+  if (asking.value) return
+  question.value = q
+  ask()
+}
+
+async function ask() {
+  const q = question.value.trim()
+  if (!q || asking.value) return
+  asking.value = true
+  try {
+    answer.value = await aiDataQuery(q)
+  } catch (e) {
+    // request 已弹错误提示，保留上次结果
+  } finally {
+    asking.value = false
+  }
+}
 
 /* ---------- 语义色板：同一信息全站同色（指标卡 / 趋势图 / 状态分布图共用同一常量） ----------
  * 全部取白底 ≥4.5:1 的文字安全值，图表标记与文字共用：
@@ -413,6 +481,56 @@ onBeforeUnmount(() => {
 
 .mt16 {
   margin-top: 16px;
+}
+
+/* 智能问数 */
+.ask-bar {
+  display: flex;
+  gap: 12px;
+}
+
+.ask-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ask-chip {
+  padding: 4px 12px;
+  border: 1px solid var(--sheet-edge);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ask-chip:hover {
+  border-color: var(--el-color-primary-light-5);
+  color: var(--brand);
+}
+
+.ask-result {
+  margin-top: 16px;
+}
+
+.ask-summary {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--frame);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.8;
+  margin-bottom: 12px;
+}
+
+.ask-sql {
+  margin-top: 8px;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 12px;
+  color: var(--ink-3);
+  word-break: break-all;
 }
 
 .chart {

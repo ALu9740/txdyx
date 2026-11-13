@@ -60,6 +60,21 @@ const routes = [
         component: () => import('../views/system/MenuManage.vue'),
         meta: { title: '菜单管理', menuPath: '/admin/system/menu' }
       },
+      {
+        path: 'system/ai',
+        component: () => import('../views/system/AiConfigView.vue'),
+        meta: { title: 'AI 模型配置', menuPath: '/admin/system/ai' }
+      },
+      {
+        path: 'risk/list',
+        component: () => import('../views/risk/RiskView.vue'),
+        meta: { title: '风险告警', menuPath: '/admin/risk/list' }
+      },
+      {
+        path: 'service/manual',
+        component: () => import('../views/service/ManualServiceView.vue'),
+        meta: { title: '客服工单', menuPath: '/admin/service/manual' }
+      },
       // 404：地址不存在时的兜底页（在框架内展示，可一键回数据看板）
       {
         path: '404',

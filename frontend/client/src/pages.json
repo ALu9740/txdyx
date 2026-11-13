@@ -55,6 +55,10 @@
     {
       "path": "pages/order/rider-list",
       "style": { "navigationBarTitleText": "我的接单", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/service-chat/service-chat",
+      "style": { "navigationBarTitleText": "智能客服", "navigationStyle": "custom" }
     }
   ],
   "globalStyle": {

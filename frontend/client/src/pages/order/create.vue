@@ -2,6 +2,14 @@
   <view class="page">
     <nav-bar-back title="发布代取单" />
 
+    <view class="ai-entry" @click="openAssist">
+      <view class="ai-entry-left">
+        <view class="ai-entry-title">AI 发单助手</view>
+        <view class="ai-entry-desc">一句话描述取件信息，自动填表</view>
+      </view>
+      <view class="ai-entry-action">去描述</view>
+    </view>
+
     <view class="card">
       <view class="section-title">取件信息</view>
 
@@ -70,6 +78,7 @@
 
       <view class="form-item">
         <view class="form-label">期望送达时间</view>
+        <view v-if="assistTimeTip" class="dorm-tip">{{ assistTimeTip }}</view>
         <view class="mode-row">
           <view
             class="mode-chip"
@@ -134,6 +143,35 @@
       :class="{ disabled: submitting, invalid: !!bountyError }"
       @click="submit"
     >{{ submitting ? '提交中...' : '发布订单' }}</view>
+
+    <!-- AI 发单助手弹层 -->
+    <view v-if="assistVisible" class="assist-mask" @click="closeAssist">
+      <view class="assist-sheet" @click.stop>
+        <view class="assist-grip"></view>
+        <view class="assist-title">AI 发单助手</view>
+        <view class="assist-desc">用一句话描述发单需求，AI 帮你填好表单，解析后可再修改</view>
+        <textarea
+          class="assist-input"
+          v-model="assistText"
+          :maxlength="200"
+          placeholder="例如：帮我从北区菜鸟驿站取 3-2-1024 送到八区1栋3层301，赏金5块，今天下午5点前送到"
+          placeholder-class="placeholder"
+        />
+        <view class="assist-examples">
+          <view
+            v-for="ex in assistExamples"
+            :key="ex"
+            class="assist-example"
+            @click="assistText = ex"
+          >{{ ex }}</view>
+        </view>
+        <view
+          class="btn-primary assist-btn"
+          :class="{ disabled: assistParsing || !assistText.trim() }"
+          @click="runAssist"
+        >{{ assistParsing ? 'AI 解析中...' : '智能解析并填入' }}</view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -142,6 +180,7 @@ import { computed, reactive, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import NavBarBack from '../../components/NavBarBack.vue'
 import { getStations, createOrder, payOrder } from '../../api/order'
+import { orderAssist } from '../../api/ai'
 import {
   getUserInfo,
   getDormAreas,
@@ -159,6 +198,84 @@ const form = reactive({
 })
 
 const submitting = ref(false)
+
+/* ---------- AI 发单助手 ---------- */
+const assistVisible = ref(false)
+const assistParsing = ref(false)
+const assistText = ref('')
+const assistTimeTip = ref('')
+const assistExamples = [
+  '北区菜鸟驿站取 3-2-1024，送八区1栋3层301，5块，下午5点前',
+  '帮我从南区菜鸟驿站取件，中号纸箱有点重，送到七区2栋1层102，赏金8元',
+  '北门邮政取 8-88，送一区1栋1层101，明天中午之前送到，3 块钱'
+]
+
+function openAssist() {
+  assistVisible.value = true
+}
+
+function closeAssist() {
+  if (assistParsing.value) return
+  assistVisible.value = false
+}
+
+async function runAssist() {
+  const text = assistText.value.trim()
+  if (!text || assistParsing.value) return
+  assistParsing.value = true
+  try {
+    const vo = await orderAssist(text)
+    const filled = await applyAssist(vo || {})
+    assistTimeTip.value = vo.timeDesc ? `AI 理解的送达时间：${vo.timeDesc}，请在下方确认选择` : ''
+    assistVisible.value = false
+    uni.showToast({
+      title: filled.length ? `已填入：${filled.join('、')}` : '未识别到有效信息，请手动填写',
+      icon: 'none'
+    })
+  } catch (e) {
+    // request 已弹 toast
+  } finally {
+    assistParsing.value = false
+  }
+}
+
+// 将解析结果回填表单（宿舍级联需逐级拉取选项）
+async function applyAssist(vo) {
+  const filled = []
+  if (vo.stationId) {
+    stationId.value = vo.stationId
+    filled.push('驿站')
+  }
+  if (vo.pickupCode) {
+    form.pickupCode = vo.pickupCode
+    filled.push('取件码')
+  }
+  if (vo.expressDesc) {
+    form.expressDesc = vo.expressDesc
+  }
+  if (vo.bounty !== null && vo.bounty !== undefined && vo.bounty !== '') {
+    form.bounty = String(vo.bounty)
+    filled.push('赏金')
+  }
+  if (vo.areaId) {
+    areaId.value = vo.areaId
+    buildings.value = await getDormBuildings(vo.areaId).catch(() => [])
+    if (vo.buildingId && buildings.value.length) {
+      buildingId.value = vo.buildingId
+      floors.value = await getDormFloors(vo.buildingId).catch(() => [])
+      if (vo.floorId && floors.value.length) {
+        floorId.value = vo.floorId
+        rooms.value = await getDormRooms(vo.floorId).catch(() => [])
+        if (vo.roomId && rooms.value.length) {
+          roomId.value = vo.roomId
+          dormTip.value = ''
+          filled.push('宿舍')
+        }
+      }
+    }
+  }
+  return filled
+}
 
 /* ---------- 期望送达时间（必填：立即配送 / 预约配送） ---------- */
 // 立即配送 = 当前时间往后推 1 小时；预约可选今天/明天/后天，今天从"当前+1小时"起选
@@ -470,6 +587,117 @@ async function submit() {
 </script>
 
 <style scoped>
+/* AI 发单助手入口：浅蓝底卡片 */
+.ai-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 20rpx 24rpx 0;
+  padding: 24rpx 28rpx;
+  border-radius: 24rpx;
+  background: #e8f0fe;
+}
+
+.ai-entry-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1d4ed8;
+}
+
+.ai-entry-desc {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: #4b5563;
+}
+
+.ai-entry-action {
+  padding: 12rpx 28rpx;
+  border-radius: 999rpx;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 500;
+}
+
+/* AI 弹层：底部圆角面板（浮层允许阴影） */
+.assist-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.45);
+  z-index: 999;
+  display: flex;
+  align-items: flex-end;
+}
+
+.assist-sheet {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 40rpx 40rpx 0 0;
+  padding: 20rpx 32rpx calc(40rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -8rpx 40rpx rgba(17, 24, 39, 0.12);
+  box-sizing: border-box;
+}
+
+.assist-grip {
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background: #e5e7eb;
+  margin: 0 auto 24rpx;
+}
+
+.assist-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.assist-desc {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.assist-input {
+  width: 100%;
+  height: 180rpx;
+  margin-top: 24rpx;
+  padding: 20rpx 24rpx;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 20rpx;
+  font-size: 28rpx;
+  color: #1f2937;
+  background: #f9fafb;
+  box-sizing: border-box;
+}
+
+.assist-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  margin-top: 20rpx;
+}
+
+.assist-example {
+  padding: 16rpx 22rpx;
+  border-radius: 16rpx;
+  background: #f5f6fa;
+  color: #4b5563;
+  font-size: 24rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.assist-btn {
+  margin-top: 32rpx;
+}
+
+.assist-btn.disabled {
+  background: #b6bcc8;
+  pointer-events: none;
+}
+
 .section-title {
   font-size: 30rpx;
   font-weight: 600;

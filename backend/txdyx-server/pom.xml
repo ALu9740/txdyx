@@ -28,6 +28,7 @@
         <module>txdyx-rider</module>
         <module>txdyx-order</module>
         <module>txdyx-admin</module>
+        <module>txdyx-ai</module>
     </modules>
 
     <!-- 全局属性与第三方版本号管理 -->
@@ -148,6 +149,11 @@
             <dependency>
                 <groupId>com.txdyx</groupId>
                 <artifactId>txdyx-order</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.txdyx</groupId>
+                <artifactId>txdyx-ai</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

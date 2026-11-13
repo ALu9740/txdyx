@@ -41,6 +41,10 @@
         <text class="cell-label">我的订单</text>
         <text class="cell-arrow">›</text>
       </view>
+      <view class="cell arrow" @click="goChat">
+        <text class="cell-label">智能客服</text>
+        <text class="cell-arrow">›</text>
+      </view>
       <view class="cell arrow" @click="goWallet">
         <text class="cell-label">我的钱包</text>
         <text class="cell-arrow">›</text>
@@ -95,6 +99,10 @@ function goEdit() {
 
 function goOrders() {
   uni.navigateTo({ url: '/pages/order/my' })
+}
+
+function goChat() {
+  uni.navigateTo({ url: '/pages/service-chat/service-chat' })
 }
 
 function goWallet() {

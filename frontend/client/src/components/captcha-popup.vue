@@ -85,11 +85,12 @@ function handleClick(e) {
     .select('.bg-img')
     .boundingClientRect((rect) => {
       if (!rect) return
-      // uni click 事件 detail.x/y 是页面坐标，boundingClientRect 是视口坐标，需先减去滚动量
-      const scrollX = typeof window !== 'undefined' ? window.scrollX || window.pageXOffset : 0
-      const scrollY = typeof window !== 'undefined' ? window.scrollY || window.pageYOffset : 0
-      const cx = e.detail.x - scrollX - rect.left
-      const cy = e.detail.y - scrollY - rect.top
+      // uni H5 的 detail.x/y 即视口坐标（等价 clientX/Y），rect 也是视口坐标，直接相减即可；
+      // 不能再减 window 滚动量，否则窗口存在滚动时落点会被算出负值，点击被静默判定为出界
+      const px = e.detail && typeof e.detail.x === 'number' ? e.detail.x : e.clientX
+      const py = e.detail && typeof e.detail.y === 'number' ? e.detail.y : e.clientY
+      const cx = px - rect.left
+      const cy = py - rect.top
       if (cx < 0 || cy < 0 || cx > rect.width || cy > rect.height) return
       const x = Math.round((cx / rect.width) * vo.value.backgroundImageWidth)
       const y = Math.round((cy / rect.height) * vo.value.backgroundImageHeight)

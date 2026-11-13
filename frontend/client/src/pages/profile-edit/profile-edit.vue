@@ -22,8 +22,9 @@
       </view>
 
       <view class="form-item">
-        <view class="form-label">宿舍（依次选择区、楼栋、楼层、房间）</view>
+        <view class="form-label">宿舍（选填，依次选择区、楼栋、楼层、房间）</view>
         <view class="dorm-tip" v-if="dormPath && dormTouched === 0">当前宿舍：{{ dormPath }}</view>
+        <view class="dorm-tip" v-else-if="!dormPath && dormTouched === 0">不设置宿舍也可保存资料</view>
         <view class="dorm-grid">
           <picker
             :range="areaNames"

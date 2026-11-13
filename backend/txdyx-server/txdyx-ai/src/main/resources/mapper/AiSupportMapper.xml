@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.txdyx.ai.mapper.AiSupportMapper">
+
+    <!-- 启用中的驿站 -->
+    <select id="selectStationOptions" resultType="com.txdyx.ai.vo.StationBriefVO">
+        SELECT id, name
+        FROM station
+        WHERE status = 0 AND is_deleted = 0
+        ORDER BY sort_order, id
+    </select>
+
+    <!-- 宿舍四级一次 JOIN 全查 -->
+    <select id="selectDormOptions" resultType="com.txdyx.ai.vo.DormOptionVO">
+        SELECT a.id AS areaId, a.name AS areaName,
+               b.id AS buildingId, b.name AS buildingName,
+               f.id AS floorId, f.floor_num AS floorNum,
+               r.id AS roomId, r.room_num AS roomNum
+        FROM dorm_room r
+                 JOIN dorm_floor f ON r.floor_id = f.id AND f.is_deleted = 0
+                 JOIN dorm_building b ON f.building_id = b.id AND b.is_deleted = 0
+                 JOIN dorm_area a ON b.area_id = a.id AND a.is_deleted = 0
+        WHERE r.is_deleted = 0
+        ORDER BY a.id, b.id, f.id, r.id
+    </select>
+
+    <!-- 用户简要 + 宿舍路径 -->
+    <select id="selectUserBrief" resultType="com.txdyx.ai.vo.UserBriefVO">
+        SELECT u.id, u.student_no AS studentNo, u.nickname, u.gender,
+               u.order_count AS orderCount, u.status,
+               CONCAT(a.name, b.name, ' ', f.floor_num, '层 ', r.room_num) AS dormPath
+        FROM `user` u
+                 LEFT JOIN dorm_room r ON u.dorm_room_id = r.id AND r.is_deleted = 0
+                 LEFT JOIN dorm_floor f ON r.floor_id = f.id AND f.is_deleted = 0
+                 LEFT JOIN dorm_building b ON f.building_id = b.id AND b.is_deleted = 0
+                 LEFT JOIN dorm_area a ON b.area_id = a.id AND a.is_deleted = 0
+        WHERE u.id = #{userId} AND u.is_deleted = 0
+    </select>
+
+    <!-- 用户最近订单（客服上下文，不含取件码） -->
+    <select id="selectUserRecentOrders" resultType="com.txdyx.ai.vo.OrderBriefVO">
+        SELECT o.order_no AS orderNo, s.name AS stationName, o.status, o.bounty,
+               o.expect_time AS expectTime, o.created_at AS createTime
+        FROM orders o
+                 JOIN station s ON o.station_id = s.id AND s.is_deleted = 0
+        WHERE o.user_id = #{userId} AND o.is_deleted = 0
+        ORDER BY o.id DESC
+            LIMIT #{limit}
+    </select>
+
+    <!-- 批量注册：同宿舍 N 天内注册 >= minCount 账号 -->
+    <select id="selectBatchRegisterRooms" resultType="com.txdyx.ai.vo.RoomCountVO">
+        SELECT u.dorm_room_id                                                AS roomId,
+               CONCAT(a.name, b.name, ' ', f.floor_num, '层 ', r.room_num)    AS dormPath,
+               COUNT(*)                                                       AS cnt,
+               MIN(u.id)                                                      AS firstUserId
+        FROM `user` u
+                 JOIN dorm_room r ON u.dorm_room_id = r.id AND r.is_deleted = 0
+                 JOIN dorm_floor f ON r.floor_id = f.id AND f.is_deleted = 0
+                 JOIN dorm_building b ON f.building_id = b.id AND b.is_deleted = 0
+                 JOIN dorm_area a ON b.area_id = a.id AND a.is_deleted = 0
+        WHERE u.created_at >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+          AND u.is_deleted = 0
+        GROUP BY u.dorm_room_id, a.name, b.name, f.floor_num, r.room_num
+        HAVING COUNT(*) >= #{minCount}
+    </select>
+
+    <!-- 高频取消：近 N 天发单 total>=10 且取消>=5 且取消率>=50% -->
+    <select id="selectCancelStats" resultType="com.txdyx.ai.vo.PairStatVO">
+        SELECT o.user_id                                    AS userId,
+               u.student_no                                 AS studentNo,
+               u.nickname                                   AS nickname,
+               COUNT(*)                                     AS total,
+               SUM(CASE WHEN o.status = 6 THEN 1 ELSE 0 END) AS cancelled
+        FROM orders o
+                 JOIN `user` u ON o.user_id = u.id AND u.is_deleted = 0
+        WHERE o.created_at >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+          AND o.is_deleted = 0
+        GROUP BY o.user_id, u.student_no, u.nickname
+        HAVING COUNT(*) >= 10
+           AND SUM(CASE WHEN o.status = 6 THEN 1 ELSE 0 END) >= 5
+           AND SUM(CASE WHEN o.status = 6 THEN 1 ELSE 0 END) / COUNT(*) >= 0.5
+    </select>
+
+    <!-- 完成订单按（发单人,骑手）分组：近 N 天完成 >= minCount（minCount 传 3） -->
+    <select id="selectCompletePairs" resultType="com.txdyx.ai.vo.PairStatVO">
+        SELECT o.user_id            AS userId,
+               uu.student_no        AS studentNo,
+               uu.nickname          AS nickname,
+               o.rider_id           AS riderId,
+               ru.student_no        AS riderStudentNo,
+               ru.nickname          AS riderNickname,
+               COUNT(*)             AS cnt,
+               COALESCE(SUM(o.bounty), 0) AS totalAmount
+        FROM orders o
+                 JOIN `user` uu ON o.user_id = uu.id AND uu.is_deleted = 0
+                 JOIN `user` ru ON o.rider_id = ru.id AND ru.is_deleted = 0
+        WHERE o.status = 5
+          AND o.complete_time >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+          AND o.is_deleted = 0
+        GROUP BY o.user_id, uu.student_no, uu.nickname, o.rider_id, ru.student_no, ru.nickname
+        HAVING COUNT(*) >= 3
+    </select>
+
+    <!-- 告警分页 -->
+    <select id="selectRiskPage" resultType="com.txdyx.ai.vo.RiskAlertVO">
+        SELECT a.id, a.risk_type AS riskType,
+        a.user_id AS userId, u.student_no AS studentNo, u.nickname,
+        a.related_user_id AS relatedUserId, ru.student_no AS relatedStudentNo, ru.nickname AS relatedNickname,
+        a.detail, a.metrics, a.status,
+        a.handle_remark AS handleRemark,
+        hu.nickname AS handlerName, hu.student_no AS handlerStudentNo,
+        a.handled_at AS handledAt, a.created_at AS createdAt
+        FROM sys_risk_alert a
+        LEFT JOIN `user` u ON a.user_id = u.id AND u.is_deleted = 0
+        LEFT JOIN `user` ru ON a.related_user_id = ru.id AND ru.is_deleted = 0
+        LEFT JOIN `user` hu ON a.handled_by = hu.id AND hu.is_deleted = 0
+        WHERE a.is_deleted = 0
+        <if test="riskType != null and riskType != ''">
+            AND a.risk_type = #{riskType}
+        </if>
+        <if test="status != null">
+            AND a.status = #{status}
+        </if>
+        ORDER BY a.id DESC
+    </select>
+
+    <!-- 人工工单分页：待介入优先，其次按最近处理时间倒序；支持用户/处理人模糊查询 -->
+    <select id="selectTicketPage" resultType="com.txdyx.ai.vo.ManualTicketVO">
+        SELECT t.id, t.user_id AS userId, u.nickname, u.student_no AS studentNo,
+        t.status, t.last_remark AS lastRemark,
+        hu.nickname AS handlerName, hu.student_no AS handlerStudentNo,
+        t.handled_at AS handledAt, t.created_at AS createdAt
+        FROM ai_manual_ticket t
+        LEFT JOIN `user` u ON t.user_id = u.id AND u.is_deleted = 0
+        LEFT JOIN `user` hu ON t.handled_by = hu.id AND hu.is_deleted = 0
+        WHERE t.is_deleted = 0
+        <if test="status != null">
+            AND t.status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (u.nickname LIKE CONCAT('%', #{keyword}, '%')
+            OR u.student_no LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="handler != null and handler != ''">
+            AND (hu.nickname LIKE CONCAT('%', #{handler}, '%')
+            OR hu.student_no LIKE CONCAT('%', #{handler}, '%'))
+        </if>
+        ORDER BY (t.status = 0) DESC, t.handled_at DESC, t.id DESC
+    </select>
+</mapper>

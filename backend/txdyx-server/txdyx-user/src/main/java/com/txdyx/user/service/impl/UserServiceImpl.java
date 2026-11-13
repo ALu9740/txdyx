@@ -238,16 +238,20 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public void updateProfile(ProfileUpdateDTO profileUpdateDTO) {
-        String roomPath = dormService.getRoomPath(profileUpdateDTO.getDormRoomId());
-        if (roomPath == null) {
-            throw new BusinessException(UserErrorCode.DORM_ROOM_NOT_FOUND);
+        // 当前登录的用户ID
+        Long userId = StpUtil.getLoginIdAsLong();
+        if (profileUpdateDTO.getDormRoomId() != null) {
+            String roomPath = dormService.getRoomPath(profileUpdateDTO.getDormRoomId());
+            if (roomPath == null) {
+                throw new BusinessException(UserErrorCode.DORM_ROOM_NOT_FOUND);
+            }
         }
-        User user = new User();
-        user.setId(StpUtil.getLoginIdAsLong());
-        user.setNickname(profileUpdateDTO.getNickname());
-        user.setGender(profileUpdateDTO.getGender());
-        user.setDormRoomId(profileUpdateDTO.getDormRoomId());
-        updateById(user);
+        lambdaUpdate()
+                .set(User::getNickname, profileUpdateDTO.getNickname())
+                .set(User::getGender, profileUpdateDTO.getGender())
+                .set(User::getDormRoomId, profileUpdateDTO.getDormRoomId())
+                .eq(User::getId, userId)
+                .update();
     }
 
     @Override

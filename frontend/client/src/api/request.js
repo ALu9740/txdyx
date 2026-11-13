@@ -25,7 +25,7 @@ function redirectLogin() {
 }
 
 export function request(options) {
-  const { url, method = 'GET', data, params } = options
+  const { url, method = 'GET', data, params, timeout = 20000 } = options
   const header = {}
   const auth = getAuth()
   if (auth.tokenName && auth.tokenValue) {
@@ -38,7 +38,7 @@ export function request(options) {
       method,
       data,
       header,
-      timeout: 20000,
+      timeout,
       success: (res) => {
         const body = res.data
         if (res.statusCode === 200 && body && body.code === 200) {
