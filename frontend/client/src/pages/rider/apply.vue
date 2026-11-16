@@ -29,6 +29,15 @@
         <view v-if="uploading" class="uploading-tip">照片上传中...</view>
       </view>
 
+      <view class="agree-row">
+        <view class="agree-check" :class="{ checked: agreedRider }" @click="agreedRider = !agreedRider">
+          <view v-if="agreedRider" class="check-dot"></view>
+        </view>
+        <view class="agree-text">
+          我已阅读并同意<text class="agree-link" @click="viewRiderAgreement">《骑手服务协议》</text>，了解配送责任与结算规则
+        </view>
+      </view>
+
       <view
         class="btn-primary"
         :class="{ disabled: !canSubmit || submitting }"
@@ -98,6 +107,9 @@
       </view>
       <view class="btn-plain" @click="startReapply">重新提交申请</view>
     </view>
+
+    <!-- 协议签署弹窗：骑手协议更新后进入骑手中心拦截补签 -->
+    <agreement-modal ref="agreementModal" />
   </view>
 </template>
 
@@ -106,12 +118,18 @@ import { computed, reactive, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import NavBarBack from '../../components/NavBarBack.vue'
 import { getMyRiderInfo, applyRider, uploadIdCardPhoto } from '../../api/rider'
+import { getLatestAgreement, signAgreement } from '../../api/agreement'
+import AgreementModal from '../../components/agreement-modal.vue'
+
+// 协议签署弹窗：骑手协议更新后进入骑手中心拦截补签
+const agreementModal = ref(null)
 
 const riderInfo = ref(null)
 const loading = ref(false)
 const uploading = ref(false)
 const submitting = ref(false)
 const isReapply = ref(false)
+const agreedRider = ref(false)
 
 const form = reactive({
   realName: '',
@@ -129,9 +147,13 @@ const view = computed(() => {
   return info.status === 1 ? 'disabled' : 'rider'
 })
 
-const canSubmit = computed(() => !!form.realName.trim() && !!form.objectName)
+const canSubmit = computed(
+  () => !!form.realName.trim() && !!form.objectName && agreedRider.value
+)
 
 onShow(() => {
+  // 骑手协议更新后进入骑手中心即检查补签（待签才弹窗）
+  agreementModal.value?.check()
   if (loading.value) return
   loading.value = true
   getMyRiderInfo()
@@ -186,22 +208,39 @@ function startReapply() {
   riderInfo.value = null
 }
 
-function submit() {
+function viewRiderAgreement() {
+  uni.navigateTo({ url: '/pages/agreement/agreement?code=RIDER_AGREEMENT' })
+}
+
+/** 签署骑手协议：拉当前发布版签署；协议未发布时静默跳过（不阻塞申请） */
+async function signRiderAgreement() {
+  try {
+    const doc = await getLatestAgreement('RIDER_AGREEMENT')
+    if (doc?.code && doc?.version) {
+      await signAgreement('RIDER_AGREEMENT', doc.version)
+    }
+  } catch (e) {
+    // 协议未发布等场景不阻塞骑手申请
+  }
+}
+
+async function submit() {
   if (!canSubmit.value || submitting.value) return
   submitting.value = true
-  applyRider({ realName: form.realName.trim(), idCardPhoto: form.objectName })
-    .then(() => {
-      uni.showToast({ title: '申请已提交', icon: 'success' })
-      // 重新拉取状态进入"审核中"视图
-      getMyRiderInfo().then((data) => {
-        riderInfo.value = data || null
-        isReapply.value = false
-      })
+  try {
+    await signRiderAgreement()
+    await applyRider({ realName: form.realName.trim(), idCardPhoto: form.objectName })
+    uni.showToast({ title: '申请已提交', icon: 'success' })
+    // 重新拉取状态进入"审核中"视图
+    getMyRiderInfo().then((data) => {
+      riderInfo.value = data || null
+      isReapply.value = false
     })
-    .catch(() => {})
-    .finally(() => {
-      submitting.value = false
-    })
+  } catch (e) {
+    // 错误提示由 request 层统一弹出
+  } finally {
+    submitting.value = false
+  }
 }
 
 function formatTime(value) {
@@ -210,6 +249,50 @@ function formatTime(value) {
 </script>
 
 <style scoped>
+/* 骑手协议勾选 */
+.agree-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  margin-top: 36rpx;
+}
+
+.agree-check {
+  flex-shrink: 0;
+  width: 36rpx;
+  height: 36rpx;
+  margin-top: 2rpx;
+  border-radius: 50%;
+  border: 2rpx solid #c7d2fe;
+  background: #f8faff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.agree-check.checked {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.check-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.agree-text {
+  flex: 1;
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: #6b7280;
+}
+
+.agree-link {
+  color: #1d4ed8;
+}
+
 .section-title {
   font-size: 36rpx;
   font-weight: 600;

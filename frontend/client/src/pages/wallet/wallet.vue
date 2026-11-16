@@ -70,6 +70,9 @@
         >{{ modal.loading ? '处理中...' : (modal.mode === 'recharge' ? '确认充值' : '确认提现') }}</view>
       </view>
     </view>
+
+    <!-- 协议签署弹窗：未签署时全屏拦截 -->
+    <agreement-modal ref="agreementModal" />
   </view>
 </template>
 
@@ -78,6 +81,10 @@ import { computed, reactive, ref } from 'vue'
 import { onReachBottom, onShow } from '@dcloudio/uni-app'
 import NavBarBack from '../../components/NavBarBack.vue'
 import { getMyWallet, getMyTransactions, rechargeWallet, withdrawWallet } from '../../api/wallet'
+import AgreementModal from '../../components/agreement-modal.vue'
+
+// 协议签署弹窗：未签署时全屏拦截
+const agreementModal = ref(null)
 
 const PAGE_SIZE = 20
 
@@ -126,6 +133,7 @@ const amountError = computed(() => {
 })
 
 onShow(() => {
+  agreementModal.value?.check()
   loadBalance()
   reloadList()
 })

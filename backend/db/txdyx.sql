@@ -228,6 +228,9 @@ CREATE TABLE `order_photo` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='订单照片表';
 
 
+-- ============================================================
+-- 12. 系统角色表 (sys_role)
+-- ============================================================
 CREATE TABLE `sys_role` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `role_code` varchar(64) COLLATE utf8mb4_general_ci NOT NULL COMMENT '角色编码，如 admin / operator',
@@ -242,6 +245,10 @@ CREATE TABLE `sys_role` (
   UNIQUE KEY `uk_role_code` (`role_code`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统角色表';
 
+
+-- ============================================================
+-- 13. 系统菜单/权限表 (sys_menu)
+-- ============================================================
 CREATE TABLE `sys_menu` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `parent_id` bigint NOT NULL DEFAULT '0' COMMENT '父菜单ID，0为顶级',
@@ -260,6 +267,9 @@ CREATE TABLE `sys_menu` (
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统菜单/权限表';
 
 
+-- ============================================================
+-- 14. 角色-菜单关联表 (sys_role_menu)
+-- ============================================================
 CREATE TABLE `sys_role_menu` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `role_id` bigint NOT NULL COMMENT '角色ID',
@@ -272,3 +282,42 @@ CREATE TABLE `sys_role_menu` (
   KEY `idx_role_id` (`role_id`),
   KEY `idx_menu_id` (`menu_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='角色-菜单关联表';
+
+
+-- ============================================================
+-- 15. 协议内容版本表 (sys_agreement)
+-- ============================================================
+DROP TABLE IF EXISTS `sys_agreement`;
+CREATE TABLE `sys_agreement` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `code` varchar(64) COLLATE utf8mb4_general_ci NOT NULL COMMENT '协议编码：USER_AGREEMENT用户协议 PRIVACY_POLICY隐私政策 RIDER_AGREEMENT骑手协议',
+  `version` varchar(16) COLLATE utf8mb4_general_ci NOT NULL COMMENT '版本号，如 v1.0',
+  `title` varchar(128) COLLATE utf8mb4_general_ci NOT NULL COMMENT '协议标题',
+  `content` text COLLATE utf8mb4_general_ci NOT NULL COMMENT '协议正文（Markdown）',
+  `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0草稿 1发布 2下线',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_code_version` (`code`,`version`),
+  KEY `idx_code_status` (`code`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='协议内容版本表';
+
+
+-- ============================================================
+-- 16. 协议签署记录表 (user_agreement_record)
+-- ============================================================
+DROP TABLE IF EXISTS `user_agreement_record`;
+CREATE TABLE `user_agreement_record` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `user_id` bigint NOT NULL COMMENT '签署用户ID',
+  `agreement_code` varchar(64) COLLATE utf8mb4_general_ci NOT NULL COMMENT '协议编码',
+  `agreement_version` varchar(16) COLLATE utf8mb4_general_ci NOT NULL COMMENT '签署的协议版本号',
+  `client_ip` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '签署时客户端IP（留痕举证）',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '签署时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_code_version` (`user_id`,`agreement_code`,`agreement_version`),
+  KEY `idx_code_version` (`agreement_code`,`agreement_version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='协议签署记录表';

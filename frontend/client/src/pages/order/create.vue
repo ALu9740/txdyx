@@ -172,6 +172,9 @@
         >{{ assistParsing ? 'AI 解析中...' : '智能解析并填入' }}</view>
       </view>
     </view>
+
+    <!-- 协议签署弹窗：未签署时全屏拦截 -->
+    <agreement-modal ref="agreementModal" />
   </view>
 </template>
 
@@ -181,6 +184,7 @@ import { onShow } from '@dcloudio/uni-app'
 import NavBarBack from '../../components/NavBarBack.vue'
 import { getStations, createOrder, payOrder } from '../../api/order'
 import { orderAssist } from '../../api/ai'
+import AgreementModal from '../../components/agreement-modal.vue'
 import {
   getUserInfo,
   getDormAreas,
@@ -392,7 +396,11 @@ const bountyError = computed(() => {
   return ''
 })
 
+// 协议签署弹窗：未签署时全屏拦截
+const agreementModal = ref(null)
+
 onShow(() => {
+  agreementModal.value?.check()
   loadStations()
   loadAreas()
   buildDayOptions()

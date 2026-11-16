@@ -26,6 +26,9 @@
       <view v-if="listLoading" class="load-tip">加载中...</view>
       <view v-else-if="list.length && finished" class="load-tip">没有更多了</view>
     </view>
+
+    <!-- 协议签署弹窗：未签署时全屏拦截 -->
+    <agreement-modal ref="agreementModal" />
   </view>
 </template>
 
@@ -35,6 +38,10 @@ import { onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
 import NavBarBack from '../../components/NavBarBack.vue'
 import { getOrderPool, acceptOrder } from '../../api/order'
 import { requireLogin } from '../../utils/auth'
+import AgreementModal from '../../components/agreement-modal.vue'
+
+// 协议签署弹窗：未签署时全屏拦截
+const agreementModal = ref(null)
 
 const PAGE_SIZE = 20
 
@@ -46,6 +53,7 @@ const grabbing = ref('')
 
 onShow(() => {
   if (!requireLogin()) return
+  agreementModal.value?.check()
   reloadList()
 })
 

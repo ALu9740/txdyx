@@ -2,6 +2,7 @@ package com.txdyx.user.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -35,5 +36,9 @@ public class RegisterDTO {
 
     @NotBlank(message = "请先完成人机验证")
     private String captchaId;
+
+    /** 注册勾选：已阅读并同意用户协议与隐私政策 */
+    @NotNull(message = "请先阅读并同意相关协议")
+    private Boolean agreed;
 
 }

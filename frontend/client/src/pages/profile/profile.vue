@@ -66,6 +66,9 @@
         <text class="cell-arrow">›</text>
       </view>
     </view>
+
+    <!-- 协议签署弹窗：存量用户补签 / 协议更新重签 -->
+    <agreement-modal ref="agreementModal" />
   </view>
 </template>
 
@@ -75,6 +78,9 @@ import { onShow } from '@dcloudio/uni-app'
 import { getUserInfo } from '../../api/user'
 import { logout } from '../../api/auth'
 import { getAuth, clearAuth } from '../../utils/auth'
+import AgreementModal from '../../components/agreement-modal.vue'
+
+const agreementModal = ref(null)
 
 const info = ref({})
 const defaultAvatar = '/static/default-avatar.jpg'
@@ -86,6 +92,8 @@ onShow(() => {
     uni.reLaunch({ url: '/pages/login/login' })
     return
   }
+  // 协议补签/更新重签检查（有待签才弹窗，接口静默失败不打扰）
+  agreementModal.value?.check()
   getUserInfo()
     .then((data) => {
       info.value = data || {}

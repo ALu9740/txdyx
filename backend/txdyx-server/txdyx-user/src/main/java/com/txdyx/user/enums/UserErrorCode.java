@@ -32,6 +32,11 @@ public enum UserErrorCode implements IErrorCode {
     SUPER_ADMIN_ROLE_LOCKED( 3016 , "超级管理员的角色不允许修改"),
     ROLE_NOT_FOUND( 3017 , "角色不存在或已禁用"),
     DORM_ROOM_NOT_FOUND( 3018 , "宿舍不存在"),
+    AGREEMENT_NOT_FOUND(3019, "协议不存在"),
+    AGREEMENT_NOT_PUBLISHED(3020, "该协议版本未发布"),
+    AGREEMENT_CODE_INVALID(3021, "协议编码不合法"),
+    AGREEMENT_MUST_AGREE(3022, "请先阅读并同意相关协议"),
+    AGREEMENT_NOT_DRAFT(3023, "仅草稿可编辑，已发布版本请新建下一版"),
     ;
 
     private final Integer code;

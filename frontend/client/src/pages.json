@@ -59,6 +59,10 @@
     {
       "path": "pages/service-chat/service-chat",
       "style": { "navigationBarTitleText": "智能客服", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/agreement/agreement",
+      "style": { "navigationBarTitleText": "协议详情" }
     }
   ],
   "globalStyle": {

@@ -31,6 +31,19 @@
         </view>
       </view>
 
+      <view class="agree-row">
+        <view class="agree-check" :class="{ checked: agreed }" @click="agreed = !agreed">
+          <view v-if="agreed" class="check-dot"></view>
+        </view>
+        <view class="agree-text">
+          我已阅读并同意<text class="agree-link" @click="viewAgreement('USER_AGREEMENT')">《用户服务协议》</text>与<text
+            class="agree-link"
+            @click="viewAgreement('PRIVACY_POLICY')"
+            >《隐私政策》</text
+          >
+        </view>
+      </view>
+
       <view class="btn-primary" :class="{ disabled: loading }" @click="handleRegister">
         {{ loading ? '注册中...' : '注 册' }}
       </view>
@@ -52,6 +65,7 @@ const form = reactive({
   code: ''
 })
 const confirmPassword = ref('')
+const agreed = ref(false)
 const captchaShow = ref(false)
 const loading = ref(false)
 const counting = ref(false)
@@ -104,14 +118,22 @@ function handleRegister() {
     uni.showToast({ title: '请输入邮箱验证码', icon: 'none' })
     return
   }
+  if (!agreed.value) {
+    uni.showToast({ title: '请先阅读并同意相关协议', icon: 'none' })
+    return
+  }
   // 表单校验通过后弹出行为验证码，验证通过再提交注册
   captchaShow.value = true
+}
+
+function viewAgreement(code) {
+  uni.navigateTo({ url: `/pages/agreement/agreement?code=${code}` })
 }
 
 async function onCaptchaSuccess(captchaId) {
   loading.value = true
   try {
-    await register({ ...form, confirmPassword: confirmPassword.value, captchaId })
+    await register({ ...form, confirmPassword: confirmPassword.value, captchaId, agreed: agreed.value })
     uni.showToast({ title: '注册成功，请登录', icon: 'success' })
     setTimeout(() => {
       uni.reLaunch({ url: '/pages/login/login' })
@@ -125,6 +147,50 @@ async function onCaptchaSuccess(captchaId) {
 </script>
 
 <style scoped>
+/* 注册协议勾选 */
+.agree-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  margin-top: 36rpx;
+}
+
+.agree-check {
+  flex-shrink: 0;
+  width: 36rpx;
+  height: 36rpx;
+  margin-top: 2rpx;
+  border-radius: 50%;
+  border: 2rpx solid #c7d2fe;
+  background: #f8faff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.agree-check.checked {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.check-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.agree-text {
+  flex: 1;
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: #6b7280;
+}
+
+.agree-link {
+  color: #1d4ed8;
+}
+
 .code-row {
   display: flex;
   gap: 20rpx;

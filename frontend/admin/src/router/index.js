@@ -66,6 +66,16 @@ const routes = [
         meta: { title: 'AI 模型配置', menuPath: '/admin/system/ai' }
       },
       {
+        path: 'system/agreement',
+        component: () => import('../views/system/AgreementManageView.vue'),
+        meta: { title: '协议管理', menuPath: '/admin/system/agreement' }
+      },
+      {
+        path: 'system/agreement-records',
+        component: () => import('../views/system/AgreementRecordsView.vue'),
+        meta: { title: '签署记录', menuPath: '/admin/system/agreement-records' }
+      },
+      {
         path: 'risk/list',
         component: () => import('../views/risk/RiskView.vue'),
         meta: { title: '风险告警', menuPath: '/admin/risk/list' }

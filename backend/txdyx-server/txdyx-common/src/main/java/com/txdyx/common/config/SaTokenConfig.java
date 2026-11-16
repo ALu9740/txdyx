@@ -24,7 +24,8 @@ public class SaTokenConfig implements WebMvcConfigurer {
                     .notMatch(
                             "/api/auth/**",
                             "/api/captcha/**",
-                            "/api/dict/**"
+                            "/api/dict/**",
+                            "/api/agreement/latest"
                     )
                     .check(r -> StpUtil.checkLogin());
             //管理端

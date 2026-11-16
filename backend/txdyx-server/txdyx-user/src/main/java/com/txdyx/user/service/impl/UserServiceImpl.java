@@ -13,6 +13,7 @@ import com.txdyx.common.util.MinioUtils;
 import com.txdyx.common.util.RedisUtils;
 import com.txdyx.dict.service.DormService;
 import com.txdyx.dict.vo.DormChainVO;
+import com.txdyx.user.controller.AgreementController;
 import com.txdyx.user.convert.UserConvert;
 import com.txdyx.user.dto.*;
 import com.txdyx.user.entity.User;
@@ -22,12 +23,14 @@ import com.txdyx.user.enums.UserGenderEnum;
 import com.txdyx.user.enums.UserStatusEnum;
 import com.txdyx.user.mapper.UserMapper;
 import com.txdyx.user.mapper.UserSupportMapper;
+import com.txdyx.user.service.AgreementService;
 import com.txdyx.user.service.CaptchaService;
 import com.txdyx.user.service.UserService;
 import com.txdyx.user.vo.AdminUserVO;
 import com.txdyx.user.vo.LoginVO;
 import com.txdyx.user.vo.RoleOptionVO;
 import com.txdyx.user.vo.UserInfoVO;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -73,6 +76,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
     private final JavaMailSender javaMailSender;
     private final MinioUtils minioUtils;
+    private final AgreementService agreementService;
 
     @Value("${spring.mail.username}")
     private String mailFrom;
@@ -112,7 +116,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void register(RegisterDTO registerDTO) {
+    public void register(RegisterDTO registerDTO, HttpServletRequest request) {
         // 两次密码是否一致
         if (!registerDTO.getPassword().equals(registerDTO.getConfirmPassword())) {
             throw new BusinessException(UserErrorCode.PASSWORD_NOT_MATCH);
@@ -149,6 +153,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         // 初始化钱包
         userSupportMapper.insertWallet(user.getId());
+        // 注册即签署：用户协议 + 隐私政策 当前发布版（未发布自动跳过），记录 IP
+        agreementService.signAtRegister(user.getId(), AgreementController.clientIp(request));
         // 删除验证码缓存
         redisUtils.delete(emailCodeKey(EmailSceneEnum.REGISTER.getScene(), registerDTO.getEmail()));
         redisUtils.delete(EMAIL_ATTEMPTS_PREFIX + EmailSceneEnum.REGISTER.getScene() + ":" + registerDTO.getEmail());

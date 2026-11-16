@@ -8,6 +8,7 @@ import com.txdyx.user.vo.AdminUserVO;
 import com.txdyx.user.vo.LoginVO;
 import com.txdyx.user.vo.RoleOptionVO;
 import com.txdyx.user.vo.UserInfoVO;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -29,8 +30,9 @@ public interface UserService extends IService<User> {
      * 注册用户
      *
      * @param registerDTO 注册DTO
+     * @param request HTTP请求对象
      */
-    void register(RegisterDTO registerDTO);
+    void register(RegisterDTO registerDTO, HttpServletRequest request);
 
     /**
      * 登录用户

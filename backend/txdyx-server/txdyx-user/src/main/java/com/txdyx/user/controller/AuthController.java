@@ -9,6 +9,7 @@ import com.txdyx.user.dto.RegisterDTO;
 import com.txdyx.user.dto.ResetPasswordDTO;
 import com.txdyx.user.service.UserService;
 import com.txdyx.user.vo.LoginVO;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,8 +43,8 @@ public class AuthController {
      * 注册用户
      */
     @PostMapping("/register")
-    public Result<Void> register(@Valid @RequestBody RegisterDTO registerDTO) {
-        userService.register(registerDTO);
+    public Result<Void> register(@Valid @RequestBody RegisterDTO registerDTO, HttpServletRequest request) {
+        userService.register(registerDTO, request);
         return Result.success();
     }
 
