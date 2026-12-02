@@ -3,7 +3,9 @@ package com.txdyx.user.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.txdyx.common.constant.CacheConstants;
 import com.txdyx.common.core.PageResult;
+import com.txdyx.common.util.CacheService;
 import com.txdyx.user.convert.SysAgreementConvert;
 import com.txdyx.user.dto.*;
 import com.txdyx.user.entity.SysAgreement;
@@ -42,6 +44,8 @@ public class AgreementServiceImpl extends ServiceImpl<SysAgreementMapper, SysAgr
     private final SysAgreementMapper agreementMapper;
     private final UserAgreementRecordMapper recordMapper;
     private final AgreementSupportMapper supportMapper;
+
+    private final CacheService cacheService;
 
     @Override
     public AgreementVO latest(String code) {
@@ -152,6 +156,7 @@ public class AgreementServiceImpl extends ServiceImpl<SysAgreementMapper, SysAgr
         }
         sysAgreement.setStatus(AgreementStatusEnum.PUBLISHED.getCode());
         agreementMapper.updateById(sysAgreement);
+        cacheService.bumpVersion(CacheConstants.AGREEMENT_VER);
     }
 
     @Override
@@ -194,12 +199,15 @@ public class AgreementServiceImpl extends ServiceImpl<SysAgreementMapper, SysAgr
         }
     }
 
-    /** 当前发布版（无则 null） */
+    /** 当前发布版（无则 null），带缓存（版本号失效） */
     private SysAgreement publishedOf(String code) {
-        return agreementMapper.selectOne(new LambdaQueryWrapper<SysAgreement>()
-                .eq(SysAgreement::getCode, code)
-                .eq(SysAgreement::getStatus, AgreementStatusEnum.PUBLISHED.getCode())
-                .last("LIMIT 1"));
+        String key = cacheService.versionedKey(CacheConstants.AGREEMENT_VER,
+                CacheConstants.PREFIX + "agreement:pub:" + code);
+        return cacheService.getOrLoad(key, CacheConstants.DICT_TTL, () ->
+                agreementMapper.selectOne(new LambdaQueryWrapper<SysAgreement>()
+                        .eq(SysAgreement::getCode, code)
+                        .eq(SysAgreement::getStatus, AgreementStatusEnum.PUBLISHED.getCode())
+                        .last("LIMIT 1")));
     }
 
     /** 未传版本时的默认口径：当前发布版；无发布版取最新一条（此时已签数自然为 0） */

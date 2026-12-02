@@ -7,8 +7,10 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.txdyx.common.constant.CacheConstants;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.exception.BusinessException;
+import com.txdyx.common.util.CacheService;
 import com.txdyx.common.util.MinioUtils;
 import com.txdyx.common.util.RedisUtils;
 import com.txdyx.dict.service.DormService;
@@ -72,6 +74,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final UserSupportMapper userSupportMapper;
     private final DormService dormService;
     private final RedisUtils redisUtils;
+    private final CacheService cacheService;
     private final CaptchaService captchaService;
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
     private final JavaMailSender javaMailSender;
@@ -366,6 +369,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (userRoleAssignDTO.getRoleId() == null ) {
             // updateById会忽略null，必须lambdaUpdate显式置空
             lambdaUpdate().set(User::getRoleId, null ).eq(User::getId, id).update();
+            // 用户角色变更，鉴权缓存整体失效
+            cacheService.bumpVersion(CacheConstants.AUTH_VER);
             return ;
         }
         // 校验角色是否存在
@@ -376,6 +381,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         lambdaUpdate().set(User::getRoleId, userRoleAssignDTO.getRoleId())
                 .eq(User::getId, id)
                 .update();
+        // 用户角色变更，鉴权缓存整体失效
+        cacheService.bumpVersion(CacheConstants.AUTH_VER);
     }
 
     @Override

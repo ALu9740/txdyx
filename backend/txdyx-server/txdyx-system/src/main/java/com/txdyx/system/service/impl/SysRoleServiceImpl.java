@@ -6,8 +6,10 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.toolkit.Db;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.txdyx.common.constant.CacheConstants;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.exception.BusinessException;
+import com.txdyx.common.util.CacheService;
 import com.txdyx.system.convert.SysRoleConvert;
 import com.txdyx.system.dto.SysRoleMenuAssignDTO;
 import com.txdyx.system.dto.SysRolePageDTO;
@@ -41,6 +43,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     private final SysRoleMenuMapper sysRoleMenuMapper;
     private final SysMenuMapper sysMenuMapper;
     private final SysPermissionMapper sysPermissionMapper;
+    private final CacheService cacheService;
 
 
     @Override
@@ -97,6 +100,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         }
         // 更新角色
         updateById(SysRoleConvert.INSTANCE.toEntity(sysRoleSaveDTO));
+        // 角色信息变更，鉴权缓存整体失效
+        cacheService.bumpVersion(CacheConstants.AUTH_VER);
     }
 
     @Override
@@ -119,6 +124,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         removeById(id);
         // 物理删除角色下的菜单
         sysRoleMenuMapper.physicalDeleteByRoleId(id);
+        // 角色删除，鉴权缓存整体失效
+        cacheService.bumpVersion(CacheConstants.AUTH_VER);
     }
 
     @Override
@@ -148,6 +155,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         }).toList();
         // 批量保存角色菜单
         Db.saveBatch(roleMenus);
+        // 角色菜单变更，鉴权缓存整体失效
+        cacheService.bumpVersion(CacheConstants.AUTH_VER);
     }
 
     @Override

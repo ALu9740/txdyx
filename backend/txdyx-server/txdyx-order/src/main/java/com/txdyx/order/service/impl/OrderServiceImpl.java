@@ -7,8 +7,10 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.txdyx.common.constant.CacheConstants;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.exception.BusinessException;
+import com.txdyx.common.util.CacheService;
 import com.txdyx.common.util.MinioUtils;
 import com.txdyx.dict.entity.Station;
 import com.txdyx.dict.mapper.StationMapper;
@@ -84,6 +86,7 @@ public class OrderServiceImpl implements OrderService {
     private final DormService dormService;
     private final WalletService walletService;
     private final MinioUtils minioUtils;
+    private final CacheService cacheService;
 
 
     @Override
@@ -484,41 +487,44 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public DashboardStatsVO dashboardStats() {
-        DashboardStatsVO vo = new DashboardStatsVO();
-        // 近 7 日骨架
-        Map<String, DashboardStatsVO.TrendItem> trendMap = new LinkedHashMap<>();
-        for (int i = 6; i >= 0; i--) {
-            DashboardStatsVO.TrendItem item = new DashboardStatsVO.TrendItem();
-            item.setDate(DateUtil.format(DateUtil.offsetDay(new Date(), -i), "MM-dd"));
-            item.setCreated(0L);
-            item.setCompleted(0L);
-            item.setAmount(BigDecimal.ZERO);
-            trendMap.put(item.getDate(), item);
-        }
-        // 填充新增订单数
-        for (DashboardStatsVO.TrendItem item : orderSupportMapper.selectTrendCreated()) {
-            DashboardStatsVO.TrendItem target = trendMap.get(item.getDate());
-            if (target != null) {
-                target.setCreated(item.getCreated());
+        // 30s 短 TTL + 互斥重建：聚合查询 6 条 SQL，管理端高频刷新，收益最大
+        return cacheService.getOrLoad(CacheConstants.DASHBOARD_STATS, CacheConstants.DASHBOARD_TTL, () -> {
+            DashboardStatsVO vo = new DashboardStatsVO();
+            // 近 7 日骨架
+            Map<String, DashboardStatsVO.TrendItem> trendMap = new LinkedHashMap<>();
+            for (int i = 6; i >= 0; i--) {
+                DashboardStatsVO.TrendItem item = new DashboardStatsVO.TrendItem();
+                item.setDate(DateUtil.format(DateUtil.offsetDay(new Date(), -i), "MM-dd"));
+                item.setCreated(0L);
+                item.setCompleted(0L);
+                item.setAmount(BigDecimal.ZERO);
+                trendMap.put(item.getDate(), item);
             }
-        }
-        // 填充完成订单数与成交额
-        for (DashboardStatsVO.TrendItem item : orderSupportMapper.selectTrendCompleted()) {
-            DashboardStatsVO.TrendItem target = trendMap.get(item.getDate());
-            if (target != null) {
-                target.setCompleted(item.getCompleted());
-                target.setAmount(item.getAmount());
+            // 填充新增订单数
+            for (DashboardStatsVO.TrendItem item : orderSupportMapper.selectTrendCreated()) {
+                DashboardStatsVO.TrendItem target = trendMap.get(item.getDate());
+                if (target != null) {
+                    target.setCreated(item.getCreated());
+                }
             }
-        }
-        vo.setTrend(new ArrayList<>(trendMap.values()));
+            // 填充完成订单数与成交额
+            for (DashboardStatsVO.TrendItem item : orderSupportMapper.selectTrendCompleted()) {
+                DashboardStatsVO.TrendItem target = trendMap.get(item.getDate());
+                if (target != null) {
+                    target.setCompleted(item.getCompleted());
+                    target.setAmount(item.getAmount());
+                }
+            }
+            vo.setTrend(new ArrayList<>(trendMap.values()));
 
-        // 状态分布：数据库只给 status，名称由枚举翻译
-        vo.setStatusDistribution(orderSupportMapper.selectStatusCounts().stream()
-                .peek(sc -> sc.setStatusName(OrderStatusEnum.nameOf(sc.getStatus())))
-                .toList());
-        vo.setStationRank(orderSupportMapper.selectStationRank());
-        vo.setRiderRank(orderSupportMapper.selectRiderRank());
-        return vo;
+            // 状态分布：数据库只给 status，名称由枚举翻译（缓存值必须可变集合）
+            vo.setStatusDistribution(new ArrayList<>(orderSupportMapper.selectStatusCounts().stream()
+                    .peek(sc -> sc.setStatusName(OrderStatusEnum.nameOf(sc.getStatus())))
+                    .toList()));
+            vo.setStationRank(orderSupportMapper.selectStationRank());
+            vo.setRiderRank(orderSupportMapper.selectRiderRank());
+            return vo;
+        });
     }
 
     /**

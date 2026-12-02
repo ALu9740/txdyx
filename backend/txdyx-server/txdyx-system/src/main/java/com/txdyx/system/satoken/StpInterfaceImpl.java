@@ -2,6 +2,8 @@ package com.txdyx.system.satoken;
 
 import cn.dev33.satoken.stp.StpInterface;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.txdyx.common.constant.CacheConstants;
+import com.txdyx.common.util.CacheService;
 import com.txdyx.system.entity.SysMenu;
 import com.txdyx.system.entity.SysRole;
 import com.txdyx.system.entity.SysRoleMenu;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -33,53 +36,61 @@ public class StpInterfaceImpl implements StpInterface {
     private final SysMenuMapper sysMenuMapper;
     private final SysRoleMenuMapper sysRoleMenuMapper;
     private final SysPermissionMapper sysPermissionMapper;
+    private final CacheService cacheService;
 
     /**
-     * 获取用户权限列表
+     * 获取用户权限列表（权限校验时触发，走缓存）
      * @param o 用户对象
      * @param s 用户ID
      * @return 用户权限列表
      */
     @Override
     public List<String> getPermissionList(Object o, String s) {
-        // 查询用户角色
-        SysRole role = getEnabledRole(Long.parseLong(o.toString()));
-        if (role == null) {
-            return List.of();
-        }
-        // 查询角色下的菜单关联
-        List<SysRoleMenu> roleMenus = sysRoleMenuMapper.selectList(
-                new LambdaQueryWrapper<SysRoleMenu>().eq(SysRoleMenu::getRoleId, role.getId())
-        );
-        if (roleMenus.isEmpty()) {
-            return List.of();
-        }
-        // 查询菜单详情
-        List<Long> menuIds = roleMenus.stream().map(SysRoleMenu::getMenuId).toList();
-        List<String> permsCodes = sysMenuMapper.selectBatchIds(menuIds).stream()
-                .filter(m -> m.getStatus() == 0)
-                .map(SysMenu::getPermsCode)
-                .filter(Objects::nonNull)
-                .filter(StringUtils::hasText)
-                .toList();
-        return permsCodes;
+        Long userId = Long.parseLong(o.toString());
+        String key = cacheService.versionedKey(CacheConstants.AUTH_VER,
+                CacheConstants.PREFIX + "auth:perm:" + userId);
+        return cacheService.getOrLoad(key, CacheConstants.AUTH_TTL, () -> {
+            // 查询用户角色
+            SysRole role = getEnabledRole(userId);
+            if (role == null) {
+                return new ArrayList<String>();
+            }
+            // 查询角色下的菜单关联
+            List<SysRoleMenu> roleMenus = sysRoleMenuMapper.selectList(
+                    new LambdaQueryWrapper<SysRoleMenu>().eq(SysRoleMenu::getRoleId, role.getId()));
+            if (roleMenus.isEmpty()) {
+                return new ArrayList<String>();
+            }
+            // 查询菜单详情
+            List<Long> menuIds = roleMenus.stream().map(SysRoleMenu::getMenuId).toList();
+            return new ArrayList<>(sysMenuMapper.selectBatchIds(menuIds).stream()
+                    .filter(m -> m.getStatus() == 0)
+                    .map(SysMenu::getPermsCode)
+                    .filter(Objects::nonNull)
+                    .filter(StringUtils::hasText)
+                    .toList());
+        });
     }
 
     /**
-     * 获取用户角色列表
+     * 获取用户角色列表（每个 B 端请求都会触发，走缓存）
      * @param o 用户对象
      * @param s 用户ID
      * @return 用户角色列表
      */
     @Override
     public List<String> getRoleList(Object o, String s) {
-        //查询用户角色
-        SysRole role = getEnabledRole(Long.parseLong(o.toString()));
-        if (role == null) {
-            return List.of();
-        }
-        List<String> roleCodes = List.of(role.getRoleCode());
-        return roleCodes;
+        Long userId = Long.parseLong(o.toString());
+        String key = cacheService.versionedKey(CacheConstants.AUTH_VER,
+                CacheConstants.PREFIX + "auth:role:" + userId);
+        return cacheService.getOrLoad(key, CacheConstants.AUTH_TTL, () -> {
+            // 查询用户角色
+            SysRole role = getEnabledRole(userId);
+            if (role == null) {
+                return new ArrayList<String>();
+            }
+            return new ArrayList<>(List.of(role.getRoleCode()));
+        });
     }
 
     /**

@@ -1,7 +1,9 @@
 package com.txdyx.dict.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.txdyx.common.constant.CacheConstants;
 import com.txdyx.common.exception.BusinessException;
+import com.txdyx.common.util.CacheService;
 import com.txdyx.dict.dto.DormAreaDTO;
 import com.txdyx.dict.dto.DormBuildingDTO;
 import com.txdyx.dict.dto.DormFloorDTO;
@@ -24,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -45,36 +48,60 @@ public class DormServiceImpl implements DormService {
     private final DormFloorMapper dormFloorMapper;
     private final DormRoomMapper dormRoomMapper;
     private final DormSupportMapper dormSupportMapper;
+    private final CacheService cacheService;
 
 
     @Override
     public List<DormOptionVO> areas() {
-        return dormSupportMapper.selectAreas();
+        String key = cacheService.versionedKey(CacheConstants.DORM_VER, CacheConstants.PREFIX + "dorm:areas");
+        return cacheService.getOrLoad(key, CacheConstants.DICT_TTL,
+                () -> new ArrayList<>(dormSupportMapper.selectAreas()));
     }
 
     @Override
     public List<DormOptionVO> buildings(Long areaId) {
-        return dormSupportMapper.selectBuildings(areaId);
+        String key = cacheService.versionedKey(CacheConstants.DORM_VER, CacheConstants.PREFIX + "dorm:buildings:" + areaId);
+        return cacheService.getOrLoad(key, CacheConstants.DICT_TTL,
+                () -> new ArrayList<>(dormSupportMapper.selectBuildings(areaId)));
     }
 
     @Override
     public List<DormOptionVO> floors(Long buildingId) {
-        return dormSupportMapper.selectFloors(buildingId);
+        String key = cacheService.versionedKey(CacheConstants.DORM_VER, CacheConstants.PREFIX + "dorm:floors:" + buildingId);
+        return cacheService.getOrLoad(key, CacheConstants.DICT_TTL,
+                () -> new ArrayList<>(dormSupportMapper.selectFloors(buildingId)));
     }
 
     @Override
     public List<DormOptionVO> rooms(Long floorId) {
-        return dormSupportMapper.selectRooms(floorId);
+        String key = cacheService.versionedKey(CacheConstants.DORM_VER, CacheConstants.PREFIX + "dorm:rooms:" + floorId);
+        return cacheService.getOrLoad(key, CacheConstants.DICT_TTL,
+                () -> new ArrayList<>(dormSupportMapper.selectRooms(floorId)));
     }
 
     @Override
     public String getRoomPath(Long roomId) {
-        return dormSupportMapper.selectDormPath(roomId);
+        String key = cacheService.versionedKey(CacheConstants.DORM_VER, CacheConstants.PREFIX + "dorm:path:" + roomId);
+        return cacheService.getOrLoad(key, CacheConstants.DICT_TTL,
+                () -> dormSupportMapper.selectDormPath(roomId));
     }
 
+    @Override
+    public List<DormChainVO> getRoomChain(Long roomId) {
+        String key = cacheService.versionedKey(CacheConstants.DORM_VER, CacheConstants.PREFIX + "dorm:chain:" + roomId);
+        return cacheService.getOrLoad(key, CacheConstants.DICT_TTL,
+                () -> new ArrayList<>(dormSupportMapper.selectDormChain(roomId)));
+    }
 
     @Override
     public List<DormTreeVO> tree() {
+        String key = cacheService.versionedKey(CacheConstants.DORM_VER, CacheConstants.PREFIX + "dorm:tree");
+        // 缓存值必须可变集合：new ArrayList 包装 buildTree 的返回值
+        return cacheService.getOrLoad(key, CacheConstants.DICT_TTL,
+                () -> new ArrayList<>(buildTree()));
+    }
+
+    private List<DormTreeVO> buildTree() {
         // 查询所有宿舍
         List<DormArea> areas = dormAreaMapper.selectList(Wrappers.emptyWrapper());
         // 查询所有楼栋
@@ -132,6 +159,8 @@ public class DormServiceImpl implements DormService {
         DormArea area = new DormArea();
         area.setName(dto.getName());
         dormAreaMapper.insert(area);
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
     @Override
@@ -146,6 +175,8 @@ public class DormServiceImpl implements DormService {
         dormAreaMapper.update(null, Wrappers.<DormArea>lambdaUpdate()
                 .set(DormArea::getName, dto.getName())
                 .eq(DormArea::getId, id));
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
     @Override
@@ -162,6 +193,8 @@ public class DormServiceImpl implements DormService {
         }
         // 删除宿舍区
         dormAreaMapper.deleteById(id);
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
 
@@ -178,6 +211,8 @@ public class DormServiceImpl implements DormService {
         building.setAreaId(dto.getAreaId());
         building.setName(dto.getName());
         dormBuildingMapper.insert(building);
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
     @Override
@@ -198,6 +233,8 @@ public class DormServiceImpl implements DormService {
                 .set(DormBuilding::getAreaId, dto.getAreaId())
                 .set(DormBuilding::getName, dto.getName())
                 .eq(DormBuilding::getId, id));
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
     @Override
@@ -214,6 +251,8 @@ public class DormServiceImpl implements DormService {
         }
         // 删除楼栋
         dormBuildingMapper.deleteById(id);
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
 
@@ -230,6 +269,8 @@ public class DormServiceImpl implements DormService {
         floor.setBuildingId(dto.getBuildingId());
         floor.setFloorNum(dto.getFloorNum());
         dormFloorMapper.insert(floor);
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
     @Override
@@ -249,6 +290,8 @@ public class DormServiceImpl implements DormService {
                 .set(DormFloor::getBuildingId, dto.getBuildingId())
                 .set(DormFloor::getFloorNum, dto.getFloorNum())
                 .eq(DormFloor::getId, id));
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
     @Override
@@ -265,6 +308,8 @@ public class DormServiceImpl implements DormService {
         }
         // 删除楼层
         dormFloorMapper.deleteById(id);
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
 
@@ -281,6 +326,8 @@ public class DormServiceImpl implements DormService {
         room.setFloorId(dto.getFloorId());
         room.setRoomNum(dto.getRoomNum());
         dormRoomMapper.insert(room);
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
     @Override
@@ -300,6 +347,8 @@ public class DormServiceImpl implements DormService {
                 .set(DormRoom::getFloorId, dto.getFloorId())
                 .set(DormRoom::getRoomNum, dto.getRoomNum())
                 .eq(DormRoom::getId, id));
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
     @Override
@@ -315,12 +364,11 @@ public class DormServiceImpl implements DormService {
         }
         // 删除宿舍
         dormRoomMapper.deleteById(id);
+        // 写操作后调用，旧版本数据 key 全部失效
+        cacheService.bumpVersion(CacheConstants.DORM_VER);
     }
 
-    @Override
-    public List<DormChainVO> getRoomChain(Long roomId) {
-        return dormSupportMapper.selectDormChain(roomId);
-    }
+
 
 
     /**

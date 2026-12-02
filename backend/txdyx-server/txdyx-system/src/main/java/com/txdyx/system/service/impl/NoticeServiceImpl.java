@@ -2,8 +2,10 @@ package com.txdyx.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.txdyx.common.constant.CacheConstants;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.exception.BusinessException;
+import com.txdyx.common.util.CacheService;
 import com.txdyx.system.convert.SysNoticeConvert;
 import com.txdyx.system.dto.AdminNoticePageDTO;
 import com.txdyx.system.dto.NoticeSaveDTO;
@@ -16,6 +18,7 @@ import com.txdyx.system.service.NoticeService;
 import com.txdyx.system.vo.AdminNoticeVO;
 import com.txdyx.system.vo.NoticeDetailVO;
 import com.txdyx.system.vo.NoticeVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -29,17 +32,22 @@ import java.util.List;
  * @date 2026-11-17
  */
 @Service
+@RequiredArgsConstructor
 public class NoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice> implements NoticeService {
+
+    private final CacheService cacheService;
 
     @Override
     public NoticeVO latest() {
-        SysNotice sysNotice = lambdaQuery()
-                .eq(SysNotice::getStatus, NoticeStatusEnum.PUBLISHED.getCode())
-                .orderByDesc(SysNotice::getTop)
-                .orderByDesc(SysNotice::getPublishTime)
-                .last("LIMIT 1")
-                .one();
-        return sysNotice == null ? null : SysNoticeConvert.INSTANCE.toVO(sysNotice);
+        return cacheService.getOrLoad(CacheConstants.NOTICE_LATEST, CacheConstants.NOTICE_TTL, () -> {
+            SysNotice sysNotice = lambdaQuery()
+                    .eq(SysNotice::getStatus, NoticeStatusEnum.PUBLISHED.getCode())
+                    .orderByDesc(SysNotice::getTop)
+                    .orderByDesc(SysNotice::getPublishTime)
+                    .last("LIMIT 1")
+                    .one();
+            return sysNotice == null ? null : SysNoticeConvert.INSTANCE.toVO(sysNotice);
+        });
     }
 
     @Override
@@ -123,6 +131,8 @@ public class NoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice> i
             sysNotice.setPublishTime(LocalDateTime.now());
         }
         updateById(sysNotice);
+        // 发布后，最新公告缓存失效
+        cacheService.evict(CacheConstants.NOTICE_LATEST);
     }
 
     @Override
@@ -130,6 +140,8 @@ public class NoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice> i
         SysNotice sysNotice = requireExists(id);
         sysNotice.setStatus(NoticeStatusEnum.OFFLINE.getCode());
         updateById(sysNotice);
+        // 下线后，最新公告缓存失效
+        cacheService.evict(CacheConstants.NOTICE_LATEST);
     }
 
     @Override
@@ -137,6 +149,8 @@ public class NoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice> i
         SysNotice sysNotice = requireExists(id);
         sysNotice.setTop(Boolean.TRUE.equals(top));
         updateById(sysNotice);
+        // 切换置顶后，最新公告缓存失效
+        cacheService.evict(CacheConstants.NOTICE_LATEST);
     }
 
     @Override

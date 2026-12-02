@@ -54,4 +54,11 @@ public class RedisUtils {
     public Boolean setIfAbsent(String key, Object value, Duration timeout) {
         return redisTemplate.opsForValue().setIfAbsent(key, value, timeout);
     }
+
+    /**
+     * 自增（版本号场景：INCR 不存在的 key 会从 1 开始）
+     */
+    public Long increment(String key) {
+        return redisTemplate.opsForValue().increment(key);
+    }
 }

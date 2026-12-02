@@ -14,8 +14,10 @@ import com.txdyx.ai.enums.SysAiConfigStatusEnum;
 import com.txdyx.ai.mapper.SysAiConfigMapper;
 import com.txdyx.ai.service.AiConfigService;
 import com.txdyx.ai.vo.AiConfigVO;
+import com.txdyx.common.constant.CacheConstants;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.exception.BusinessException;
+import com.txdyx.common.util.CacheService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,9 @@ public class AiConfigServiceImpl implements AiConfigService {
 
     private final SysAiConfigMapper sysAiConfigMapper;
     private final DashScopeClient dashScopeClient;
+
+    private final CacheService cacheService;
+
 
     @Override
     public PageResult<AiConfigVO> page(AdminAiConfigPageDTO adminAiConfigPageDTO) {
@@ -89,6 +94,8 @@ public class AiConfigServiceImpl implements AiConfigService {
             exist.setApiKey(aiConfigSaveDTO.getApiKey());
         }
         sysAiConfigMapper.updateById(exist);
+        // 缓存失效
+        cacheService.evict(CacheConstants.AI_DEFAULT_CONFIG);
     }
 
     @Override
@@ -102,6 +109,8 @@ public class AiConfigServiceImpl implements AiConfigService {
         // 更新状态
         sysAiConfig.setStatus(aiConfigStatusUpdateDTO.getStatus());
         sysAiConfigMapper.updateById(sysAiConfig);
+        // 缓存失效
+        cacheService.evict(CacheConstants.AI_DEFAULT_CONFIG);
     }
 
     @Override
@@ -120,6 +129,8 @@ public class AiConfigServiceImpl implements AiConfigService {
         sysAiConfig.setIsDefault(SysAiConfigIsDefaultEnum.YES.getCode());
         sysAiConfig.setStatus(SysAiConfigStatusEnum.ENABLE.getCode());
         sysAiConfigMapper.updateById(sysAiConfig);
+        // 缓存失效
+        cacheService.evict(CacheConstants.AI_DEFAULT_CONFIG);
     }
 
     @Override
@@ -145,22 +156,25 @@ public class AiConfigServiceImpl implements AiConfigService {
 
     @Override
     public SysAiConfig getDefaultConfig() {
-        SysAiConfig config = sysAiConfigMapper.selectOne(new LambdaQueryWrapper<SysAiConfig>()
-                .eq(SysAiConfig::getIsDefault, 1)
-                .eq(SysAiConfig::getStatus, 0)
-                .last("LIMIT 1"));
-        if (config == null) {
-            // 兜底：任意启用中的第一条
-            config = sysAiConfigMapper.selectOne(new LambdaQueryWrapper<SysAiConfig>()
+        return cacheService.getOrLoad(CacheConstants.AI_DEFAULT_CONFIG, CacheConstants.AI_TTL, () -> {
+            SysAiConfig config = sysAiConfigMapper.selectOne(new LambdaQueryWrapper<SysAiConfig>()
+                    .eq(SysAiConfig::getIsDefault, 1)
                     .eq(SysAiConfig::getStatus, 0)
-                    .orderByAsc(SysAiConfig::getId)
                     .last("LIMIT 1"));
-        }
-        if (config == null) {
-            throw new BusinessException(AiErrorCode.AI_CONFIG_NOT_FOUND);
-        }
-        return config;
+            if (config == null) {
+                // 兜底：任意启用中的第一条
+                config = sysAiConfigMapper.selectOne(new LambdaQueryWrapper<SysAiConfig>()
+                        .eq(SysAiConfig::getStatus, 0)
+                        .orderByAsc(SysAiConfig::getId)
+                        .last("LIMIT 1"));
+            }
+            if (config == null) {
+                throw new BusinessException(AiErrorCode.AI_CONFIG_NOT_FOUND);
+            }
+            return config;
+        });
     }
+
 
     private AiConfigVO toVO(SysAiConfig config) {
         AiConfigVO vo = new AiConfigVO();
