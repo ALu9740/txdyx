@@ -1,10 +1,51 @@
 <template>
   <view class="page">
+    <!-- 主题选择：一行三卡片（自动跟随系统 / 浅色 / 深色） -->
+    <view class="theme-row">
+      <view
+        v-for="opt in themeOptions"
+        :key="opt.value"
+        class="theme-opt"
+        :class="{ on: themeMode === opt.value }"
+        @click="pickTheme(opt.value)"
+      >
+        <view class="theme-dot" :class="opt.value" />
+        <text class="theme-opt-label">{{ opt.label }}</text>
+      </view>
+    </view>
+
+    <!-- 用户信息未就绪：头像/昵称/信息行/入口行换灰块（主题三卡片保持真实可交互） -->
+    <view v-if="!infoLoaded">
+      <view class="card user-card skeleton">
+        <view class="sk sk-avatar"></view>
+        <view class="user-meta">
+          <view class="sk sk-nick"></view>
+          <view class="sk sk-uno"></view>
+          <view class="sk sk-ustatus"></view>
+        </view>
+      </view>
+      <view class="card skeleton">
+        <view v-for="i in 4" :key="i" class="cell">
+          <view class="sk sk-cell-label"></view>
+          <view class="sk sk-cell-value"></view>
+        </view>
+      </view>
+      <view class="card skeleton">
+        <view v-for="i in 5" :key="i" class="cell">
+          <view class="sk sk-cell-label"></view>
+          <view class="sk sk-cell-value"></view>
+        </view>
+      </view>
+    </view>
+
+    <template v-else>
     <view class="card user-card">
       <image
-        class="avatar"
+        class="avatar img-in"
+        :class="{ 'img-loaded': avatarLoaded }"
         :src="info.avatarUrl || defaultAvatar"
         mode="aspectFill"
+        @load="avatarLoaded = true"
         @click="goEdit"
       />
       <view class="user-meta">
@@ -58,6 +99,7 @@
         <text class="cell-arrow">›</text>
       </view>
     </view>
+    </template>
 
     <!-- 协议签署弹窗：存量用户补签 / 协议更新重签 -->
     <agreement-modal ref="agreementModal" />
@@ -71,11 +113,29 @@ import { getUserInfo } from '../../api/user'
 import { logout } from '../../api/auth'
 import { getAuth, clearAuth } from '../../utils/auth'
 import AgreementModal from '../../components/agreement-modal.vue'
+import { useTheme } from '../../utils/theme'
+
+const { mode: themeMode, setThemeMode } = useTheme()
+
+// 头像模糊渐显
+const avatarLoaded = ref(false)
+
+const themeOptions = [
+  { value: 'auto', label: '自动' },
+  { value: 'light', label: '浅色' },
+  { value: 'dark', label: '深色' }
+]
+
+function pickTheme(value) {
+  setThemeMode(value)
+}
 
 const agreementModal = ref(null)
 
 const info = ref({})
 const defaultAvatar = '/static/default-avatar.jpg'
+// 首屏骨架：用户信息首次拉取结束（成功或失败）前显示占位块
+const infoLoaded = ref(false)
 
 const genderText = computed(() => ['未知', '男', '女'][info.value.gender ?? 0])
 
@@ -91,6 +151,9 @@ onShow(() => {
       info.value = data || {}
     })
     .catch(() => {})
+    .finally(() => {
+      infoLoaded.value = true
+    })
 })
 
 function goEdit() {
@@ -125,6 +188,106 @@ async function handleLogout() {
 </script>
 
 <style scoped>
+/* 首屏骨架占位块 */
+.sk-avatar {
+  width: 128rpx;
+  height: 128rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sk-nick {
+  width: 40%;
+  height: 34rpx;
+}
+
+.sk-uno {
+  width: 46%;
+  height: 24rpx;
+  margin-top: 14rpx;
+}
+
+.sk-ustatus {
+  width: 24%;
+  height: 22rpx;
+  margin-top: 14rpx;
+}
+
+.sk-cell-label {
+  width: 150rpx;
+  height: 28rpx;
+}
+
+.sk-cell-value {
+  width: 34%;
+  height: 26rpx;
+}
+
+/* 主题选择：一行三卡片，选中态品牌蓝描边 + 弱底 */
+.theme-row {
+  display: flex;
+  gap: 20rpx;
+  margin-bottom: 24rpx;
+}
+
+.theme-opt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+  padding: 28rpx 0;
+  background: var(--card);
+  border: 2rpx solid var(--card-edge);
+  border-radius: 24rpx;
+  transition: border-color var(--dur-fast) var(--ease-out-quint),
+    background-color var(--dur-fast) var(--ease-out-quint),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.theme-opt:active {
+  transform: scale(0.97);
+}
+
+.theme-opt.on {
+  border-color: var(--brand);
+  background: var(--brand-weak);
+}
+
+/* 指示圆点：自动 = 半明半暗（跟随系统），浅色 = 日，深色 = 夜 */
+.theme-dot {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 1px solid var(--card-edge);
+}
+
+.theme-dot.auto {
+  background: linear-gradient(90deg, #ffffff 50%, #000000 50%);
+}
+
+.theme-dot.light {
+  background: #ffffff;
+}
+
+.theme-dot.dark {
+  background: #000000;
+}
+
+.theme-opt.on .theme-dot {
+  border-color: var(--brand);
+}
+
+.theme-opt-label {
+  font-size: 24rpx;
+  color: var(--text-2);
+}
+
+.theme-opt.on .theme-opt-label {
+  color: var(--brand-weak-ink);
+  font-weight: 600;
+}
+
 .user-card {
   display: flex;
   align-items: center;
@@ -135,19 +298,19 @@ async function handleLogout() {
   width: 128rpx;
   height: 128rpx;
   border-radius: 50%;
-  background: #f5f6fa;
+  background: var(--bg);
 }
 
 .nickname {
   font-size: 34rpx;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .student-no {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .status {
@@ -156,11 +319,11 @@ async function handleLogout() {
 }
 
 .status .ok {
-  color: #67c23a;
+  color: var(--ok);
 }
 
 .status .bad {
-  color: #f56c6c;
+  color: var(--bad);
 }
 
 .cell {
@@ -168,7 +331,7 @@ async function handleLogout() {
   justify-content: space-between;
   align-items: center;
   padding: 24rpx 0;
-  border-bottom: 1rpx solid #f0f1f5;
+  border-bottom: 1rpx solid var(--divider);
 }
 
 .cell:last-child {
@@ -176,21 +339,21 @@ async function handleLogout() {
 }
 
 .cell-label {
-  color: #303133;
+  color: var(--text-1);
   font-size: 28rpx;
 }
 
 .cell-label.danger {
-  color: #f56c6c;
+  color: var(--bad);
 }
 
 .cell-value {
-  color: #909399;
+  color: var(--text-3);
   font-size: 26rpx;
 }
 
 .cell-arrow {
-  color: #c0c4cc;
+  color: var(--text-4);
   font-size: 32rpx;
 }
 </style>

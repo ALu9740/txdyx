@@ -13,8 +13,24 @@
       </view>
     </scroll-view>
 
+    <!-- 首屏加载骨架：照抄公告卡结构，标签/标题/时间位换灰块 -->
+    <view v-if="loading && !notices.length" class="notice-wrap rise-list skeleton">
+      <view v-for="i in 4" :key="i" class="card notice-card">
+        <view class="notice-head">
+          <view class="notice-title-row">
+            <view class="sk sk-notice-top"></view>
+            <view class="sk sk-notice-type"></view>
+            <view class="sk sk-notice-title"></view>
+          </view>
+        </view>
+        <view class="notice-foot">
+          <view class="sk sk-notice-time"></view>
+          <view class="sk sk-notice-arrow"></view>
+        </view>
+      </view>
+    </view>
     <!-- 公告列表（仅已发布；置顶优先，其次发布时间倒序） -->
-    <view v-if="notices.length" class="notice-wrap">
+    <view v-else-if="notices.length" class="notice-wrap rise-list">
       <view v-for="n in notices" :key="n.id" class="card notice-card" @click="goDetail(n)">
         <view class="notice-head">
           <view class="notice-title-row">
@@ -30,11 +46,8 @@
       </view>
       <view v-if="finished" class="list-end">— 已经到底啦 —</view>
     </view>
-    <view v-else-if="!loading" class="empty-box">
-      <text class="empty-tip">暂无公告</text>
-    </view>
     <view v-else class="empty-box">
-      <text class="empty-tip">加载中...</text>
+      <text class="empty-tip">暂无公告</text>
     </view>
   </view>
 </template>
@@ -131,15 +144,15 @@ function goDetail(n) {
   padding: 12rpx 32rpx;
   border-radius: 40rpx;
   font-size: 26rpx;
-  color: #606266;
-  background: #ffffff;
-  border: 1rpx solid #ececf0;
+  color: var(--text-2);
+  background: var(--card);
+  border: 1rpx solid var(--card-edge);
 }
 
 .filter-item.active {
   color: #ffffff;
-  background: #1d4ed8;
-  border-color: #1d4ed8;
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
 }
 
 .notice-card {
@@ -167,7 +180,7 @@ function goDetail(n) {
   border-radius: 20rpx;
   font-size: 20rpx;
   color: #ffffff;
-  background: #f59e0b;
+  background: var(--warn);
 }
 
 .notice-type {
@@ -175,29 +188,29 @@ function goDetail(n) {
   padding: 4rpx 16rpx;
   border-radius: 20rpx;
   font-size: 20rpx;
-  color: #1d4ed8;
-  background: #e8f0fe;
+  color: var(--brand-weak-ink);
+  background: var(--brand-weak);
 }
 
 .notice-type.t2 {
-  color: #67c23a;
-  background: #f0f9eb;
+  color: var(--ok);
+  background: var(--ok-weak);
 }
 
 .notice-type.t3 {
-  color: #f59e0b;
-  background: #fdf6ec;
+  color: var(--warn);
+  background: var(--warn-weak);
 }
 
 .notice-type.t0 {
-  color: #909399;
-  background: #f4f4f5;
+  color: var(--text-3);
+  background: var(--bg);
 }
 
 .notice-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -211,19 +224,49 @@ function goDetail(n) {
 
 .notice-time {
   font-size: 22rpx;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .notice-arrow {
   font-size: 22rpx;
-  color: #1d4ed8;
+  color: var(--brand-strong);
 }
 
 .list-end {
   padding: 24rpx 0 40rpx;
   text-align: center;
   font-size: 24rpx;
-  color: #c0c4cc;
+  color: var(--text-4);
+}
+
+/* 骨架屏：按公告卡结构摆灰块（尺寸类名，.sk/.skeleton 为全局原语） */
+.sk-notice-top {
+  width: 76rpx;
+  height: 28rpx;
+  border-radius: 20rpx;
+  flex-shrink: 0;
+}
+
+.sk-notice-type {
+  width: 80rpx;
+  height: 28rpx;
+  border-radius: 20rpx;
+  flex-shrink: 0;
+}
+
+.sk-notice-title {
+  flex: 1;
+  height: 32rpx;
+}
+
+.sk-notice-time {
+  width: 30%;
+  height: 24rpx;
+}
+
+.sk-notice-arrow {
+  width: 100rpx;
+  height: 24rpx;
 }
 
 .empty-box {
@@ -235,6 +278,6 @@ function goDetail(n) {
 
 .empty-tip {
   font-size: 28rpx;
-  color: #909399;
+  color: var(--text-3);
 }
 </style>

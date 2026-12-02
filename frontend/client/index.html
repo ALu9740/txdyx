@@ -12,6 +12,20 @@
       )
     </script>
     <title>同学带一下</title>
+    <script>
+      // 主题防白闪：应用挂载前按持久化偏好安置 html.dark
+      // （auto 跟随系统；与 utils/theme.js 的 'txdyx-theme' 键一致）
+      ;(function () {
+        try {
+          var m = localStorage.getItem('txdyx-theme')
+          var dark =
+            m === 'dark' ||
+            ((m === 'auto' || !m) &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) document.documentElement.classList.add('dark')
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>

@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card class="search-card">
       <el-form inline>
         <el-form-item label="关键词">
@@ -177,7 +179,8 @@
                 :src="p.url"
                 :preview-src-list="detailData.photos.map((x) => x.url)"
                 fit="cover"
-                class="photo-img"
+                class="photo-img img-in"
+                @load="onImgLoaded"
               />
               <div class="photo-type">{{ p.type === 1 ? '取件照' : '送达照' }}</div>
             </div>
@@ -190,11 +193,13 @@
         />
       </div>
     </el-drawer>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 import { ElMessage } from 'element-plus'
 import { adminOrderPage, adminCancelOrder, adminOrderDetail } from '../../api/order'
 
@@ -329,6 +334,14 @@ function openDetail(row) {
     })
 }
 
+function onImgLoaded(e) {
+  const img = e.target
+  if (!img) return
+  img.classList.add('img-loaded')
+  // el-image 2.14 无 imageClass 透传，.img-in 挂在容器上，需同步给容器加 .img-loaded 才能触发恢复
+  img.closest('.el-image')?.classList.add('img-loaded')
+}
+
 function statusTagType(status) {
   const map = {
     0: 'warning',
@@ -358,7 +371,7 @@ function formatTime(value) {
 }
 
 .op-disabled {
-  color: #c0c4cc;
+  color: var(--ink-3);
 }
 
 .detail-body {
@@ -375,7 +388,7 @@ function formatTime(value) {
 .detail-bounty {
   font-size: 18px;
   font-weight: 700;
-  color: #2563eb;
+  color: var(--brand);
 }
 
 .detail-section {
@@ -404,7 +417,7 @@ function formatTime(value) {
   width: 120px;
   height: 120px;
   border-radius: 8px;
-  background: #f5f6fa;
+  background: var(--sheet-2);
 }
 
 .photo-type {

@@ -43,8 +43,8 @@ function goBack() {
   left: 0;
   right: 0;
   z-index: 999;
-  background: #ffffff;
-  border-bottom: 1px solid #eef0f4;
+  background: var(--card);
+  border-bottom: 1px solid var(--divider);
 }
 
 .nav-bar {
@@ -66,7 +66,7 @@ function goBack() {
 .nav-arrow {
   font-size: 26px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   line-height: 1;
 }
 
@@ -75,7 +75,7 @@ function goBack() {
   text-align: center;
   font-size: 16px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

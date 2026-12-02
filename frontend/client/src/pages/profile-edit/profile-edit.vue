@@ -1,14 +1,50 @@
 ﻿<template>
   <view class="page">
     <nav-bar-back title="编辑资料" />
-    <view class="card">
+
+    <!-- 首屏骨架：头像/表单行/保存按钮换灰块 -->
+    <view v-if="!loaded" class="card skeleton">
+      <view class="avatar-row">
+        <view class="sk sk-avatar"></view>
+        <view class="sk sk-avatar-tip"></view>
+      </view>
+    </view>
+    <view v-else class="card">
       <view class="avatar-row" @click="chooseAvatar">
-        <image class="avatar" :src="avatarUrl || defaultAvatar" mode="aspectFill" />
-        <view class="avatar-tip">点击更换头像</view>
+        <image class="avatar img-in" :class="{ 'img-loaded': avatarLoaded }" :src="avatarUrl || defaultAvatar" mode="aspectFill" @load="avatarLoaded = true" />
+        <!-- 上传平滑进度条：每次拿到真实进度用位移挪过去，600ms 过渡补平；
+             正在挪时来了新进度就从此刻接着挪，不做假进度 -->
+        <view v-if="uploading" class="upload-progress" @click.stop>
+          <view class="upload-track">
+            <view class="upload-fill" :style="{ transform: `translateX(${progress * 100 - 100}%)` }" />
+          </view>
+          <text class="upload-pct">{{ Math.round(progress * 100) }}%</text>
+        </view>
+        <view class="avatar-tip" v-else>点击更换头像</view>
       </view>
     </view>
 
-    <view class="card">
+    <view v-if="!loaded" class="card skeleton">
+      <view class="form-item">
+        <view class="sk sk-label"></view>
+        <view class="sk sk-input"></view>
+      </view>
+      <view class="form-item">
+        <view class="sk sk-label"></view>
+        <view class="sk sk-input"></view>
+      </view>
+      <view class="form-item">
+        <view class="sk sk-label"></view>
+        <view class="dorm-grid">
+          <view class="sk sk-picker"></view>
+          <view class="sk sk-picker"></view>
+          <view class="sk sk-picker"></view>
+          <view class="sk sk-picker"></view>
+        </view>
+      </view>
+      <view class="sk sk-btn"></view>
+    </view>
+    <view v-else class="card">
       <view class="form-item">
         <view class="form-label">昵称</view>
         <uni-easyinput v-model="form.nickname" placeholder="1-64位昵称" :maxlength="64" />
@@ -101,8 +137,15 @@ const form = reactive({
 const avatarUrl = ref('')
 const saving = ref(false)
 const genderOptions = ['未知', '男', '女']
+// 首屏骨架：用户资料首次拉取结束（成功或失败）前显示占位块
+const loaded = ref(false)
 
 const defaultAvatar = '/static/default-avatar.jpg'
+
+// 头像上传：真实进度（0~1）驱动平滑进度条；头像图模糊渐显
+const uploading = ref(false)
+const progress = ref(0)
+const avatarLoaded = ref(false)
 
 // 宿舍级联：区 → 楼栋 → 楼层 → 房间
 const areas = ref([])
@@ -224,6 +267,9 @@ onShow(() => {
       dormPath.value = data.dormPath || ''
     })
     .catch(() => {})
+    .finally(() => {
+      loaded.value = true
+    })
   loadAreas()
 })
 
@@ -232,20 +278,26 @@ function onGenderChange(e) {
 }
 
 function chooseAvatar() {
+  if (uploading.value) return
   uni.chooseImage({
     count: 1,
     sizeType: ['compressed'],
     success: (res) => {
       const filePath = res.tempFilePaths[0]
-      uni.showLoading({ title: '上传中...' })
-      uploadAvatar(filePath)
+      uploading.value = true
+      progress.value = 0
+      avatarLoaded.value = false
+      // 真实进度驱动：每次事件把填充条用位移挪到对应位置，600ms 过渡补平
+      uploadAvatar(filePath, (p) => {
+        progress.value = p
+      })
         .then((url) => {
           avatarUrl.value = url
           uni.showToast({ title: '头像已更新', icon: 'success' })
         })
         .catch(() => {})
         .finally(() => {
-          uni.hideLoading()
+          uploading.value = false
         })
     }
   })
@@ -289,6 +341,41 @@ function handleSave() {
 </script>
 
 <style scoped>
+/* 首屏骨架占位块 */
+.sk-avatar {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+}
+
+.sk-avatar-tip {
+  width: 160rpx;
+  height: 24rpx;
+}
+
+.sk-label {
+  width: 46%;
+  height: 26rpx;
+  margin-bottom: 16rpx;
+}
+
+.sk-input {
+  width: 100%;
+  height: 80rpx;
+  border-radius: 14rpx;
+}
+
+.sk-picker {
+  height: 76rpx;
+  border-radius: 14rpx;
+}
+
+.sk-btn {
+  height: 88rpx;
+  border-radius: 999rpx;
+  margin-top: 4rpx;
+}
+
 .avatar-row {
   display: flex;
   flex-direction: column;
@@ -301,18 +388,50 @@ function handleSave() {
   width: 160rpx;
   height: 160rpx;
   border-radius: 50%;
-  background: #f5f6fa;
+  background: var(--bg);
+}
+
+/* 上传进度条：填充条满宽，用位移露头；transition 600ms 补平每次真实进度 */
+.upload-progress {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  width: 360rpx;
+}
+
+.upload-track {
+  flex: 1;
+  height: 8rpx;
+  border-radius: 999rpx;
+  background: var(--divider);
+  overflow: hidden;
+}
+
+.upload-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--brand);
+  transform: translateX(-100%);
+  transition: transform 600ms var(--ease-out-quint);
+}
+
+.upload-pct {
+  font-size: 24rpx;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  min-width: 64rpx;
+  text-align: right;
 }
 
 .avatar-tip {
   font-size: 24rpx;
-  color: #2563eb;
+  color: var(--brand);
 }
 
 .picker-value {
   height: 80rpx;
   line-height: 80rpx;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .dorm-grid {
@@ -326,11 +445,11 @@ function handleSave() {
   height: 76rpx;
   line-height: 76rpx;
   padding: 0 20rpx;
-  border: 2rpx solid #e5e7eb;
+  border: 2rpx solid var(--card-edge);
   border-radius: 14rpx;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 26rpx;
-  background: #ffffff;
+  background: var(--card);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -338,23 +457,23 @@ function handleSave() {
 }
 
 .dorm-picker.filled {
-  border-color: #2563eb;
-  color: #1f2937;
+  border-color: var(--brand);
+  color: var(--text-1);
 }
 
 .dorm-tip {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #1d4ed8;
+  color: var(--brand-strong);
 }
 
 .dorm-tip.warn {
-  color: #b45309;
+  color: var(--warn);
 }
 
 .dorm-clear {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #c0392b;
+  color: var(--bad);
 }
 </style>

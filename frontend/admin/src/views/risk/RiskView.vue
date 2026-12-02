@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card shadow="never" class="search-card">
       <el-form inline @submit.prevent>
         <el-form-item label="风险类型">
@@ -144,6 +146,7 @@
       <div class="read-detail">{{ current?.detail }}</div>
       <div class="read-advice">{{ readResult.advice }}</div>
     </el-dialog>
+    </template>
   </div>
 </template>
 
@@ -151,6 +154,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { aiRiskHandle, aiRiskPage, aiRiskRead, aiRiskScan } from '../../api/ai'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 
 const TYPE_TEXT = {
   BATCH_REGISTER: '批量注册',
@@ -342,7 +346,7 @@ function formatTime(value) {
 .read-detail {
   padding: 12px 16px;
   border-radius: 8px;
-  background: #f7f8fa;
+  background: var(--sheet-2);
   color: var(--ink-2);
   font-size: 13px;
   line-height: 1.6;

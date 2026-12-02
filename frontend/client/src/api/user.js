@@ -8,8 +8,8 @@ export function updateProfile(data) {
   return request({ url: '/api/user/me', method: 'PUT', data })
 }
 
-export function uploadAvatar(filePath) {
-  return uploadFile({ url: '/api/user/me/avatar', filePath, name: 'file' })
+export function uploadAvatar(filePath, onUploadProgress) {
+  return uploadFile({ url: '/api/user/me/avatar', filePath, name: 'file', onUploadProgress })
 }
 
 export function changePassword(data) {

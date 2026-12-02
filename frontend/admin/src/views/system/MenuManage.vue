@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !tree.length" />
+    <template v-else>
     <el-card>
       <div class="toolbar">
         <el-button type="primary" @click="openForm()">新建菜单</el-button>
@@ -138,11 +140,13 @@
         <el-button type="primary" :loading="formLoading" @click="submitForm">保存</el-button>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { getMenuTree, createMenu, updateMenu, deleteMenu } from '../../api/sys'
@@ -265,13 +269,13 @@ onMounted(fetchAll)
 }
 
 .menu-icon {
-  color: #2563eb;
+  color: var(--brand);
   vertical-align: middle;
   cursor: default;
 }
 
 .icon-none {
-  color: #c0c4cc;
+  color: var(--ink-3);
 }
 
 .icon-picker-row {
@@ -283,33 +287,33 @@ onMounted(fetchAll)
 .icon-trigger {
   min-width: 180px;
   height: 32px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--sheet-edge);
   border-radius: 6px;
   padding: 0 10px;
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #1f2937;
+  color: var(--ink);
   cursor: pointer;
   box-sizing: border-box;
 }
 
 .icon-trigger:hover {
-  border-color: #2563eb;
+  border-color: var(--brand);
 }
 
 .icon-trigger-icon {
-  color: #2563eb;
+  color: var(--brand);
 }
 
 .icon-trigger .placeholder {
-  color: #9ca3af;
+  color: var(--ink-3);
 }
 
 .icon-trigger-arrow {
   margin-left: auto;
-  color: #9ca3af;
+  color: var(--ink-3);
 }
 
 .icon-grid {
@@ -328,21 +332,21 @@ onMounted(fetchAll)
   justify-content: center;
   border-radius: 6px;
   margin: 4px;
-  border: 1px solid #e5e7eb;
-  color: #4b5563;
+  border: 1px solid var(--sheet-edge);
+  color: var(--ink-2);
   cursor: pointer;
   box-sizing: border-box;
   vertical-align: middle;
 }
 
 .icon-cell:hover {
-  border-color: #2563eb;
-  color: #2563eb;
+  border-color: var(--brand);
+  color: var(--brand);
 }
 
 .icon-cell.active {
-  border-color: #2563eb;
-  background: #eff6ff;
-  color: #2563eb;
+  border-color: var(--brand);
+  background: var(--brand-weak);
+  color: var(--brand);
 }
 </style>

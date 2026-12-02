@@ -107,7 +107,7 @@ function close() {
 .mask {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.5);
+  background: var(--mask);
   z-index: 999;
   display: flex;
   align-items: center;
@@ -116,7 +116,7 @@ function close() {
 
 .panel {
   width: 640rpx;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 24rpx;
   padding: 32rpx;
   box-sizing: border-box;
@@ -132,20 +132,20 @@ function close() {
 .title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .close {
   font-size: 40rpx;
   line-height: 1;
-  color: #6b7280;
+  color: var(--text-2);
   padding: 4rpx 12rpx;
 }
 
 .subtitle {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 24rpx;
 }
 
@@ -158,16 +158,16 @@ function close() {
 .chip {
   padding: 14rpx 26rpx;
   border-radius: 999rpx;
-  border: 2rpx solid #e5e7eb;
-  color: #4b5563;
+  border: 2rpx solid var(--card-edge);
+  color: var(--text-2);
   font-size: 26rpx;
-  background: #ffffff;
+  background: var(--card);
 }
 
 .chip.active {
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
-  border-color: #2563eb;
+  border-color: var(--brand);
 }
 
 .custom-wrap {
@@ -179,14 +179,14 @@ function close() {
   height: 140rpx;
   padding: 16rpx 20rpx;
   box-sizing: border-box;
-  background: #f5f6fa;
+  background: var(--bg);
   border-radius: 16rpx;
   font-size: 26rpx;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .placeholder {
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .actions {
@@ -202,16 +202,16 @@ function close() {
   text-align: center;
   border-radius: 16rpx;
   font-size: 28rpx;
-  border: 2rpx solid #e5e7eb;
-  color: #4b5563;
-  background: #ffffff;
+  border: 2rpx solid var(--card-edge);
+  color: var(--text-2);
+  background: var(--card);
 }
 
 /* 取消订单是破坏性动作：用错误红平色 */
 .btn.primary {
-  background: #c0392b;
+  background: var(--bad);
   color: #ffffff;
-  border-color: #c0392b;
+  border-color: var(--bad);
 }
 
 .btn.disabled {

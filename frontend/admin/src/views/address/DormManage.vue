@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !tree.length" />
+    <template v-else>
     <el-card shadow="never">
       <div class="tree-toolbar">
         <span class="tree-title">宿舍目录（区 → 楼栋 → 楼层 → 房间）</span>
@@ -58,11 +60,13 @@
         <el-button type="primary" :loading="form.saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 import {
   createDormArea,
   createDormBuilding,
@@ -268,7 +272,7 @@ function buildDeleteAction(node) {
 
 .tree-title {
   font-size: 14px;
-  color: #4b5563;
+  color: var(--ink-2);
   font-weight: 500;
 }
 
@@ -287,7 +291,7 @@ function buildDeleteAction(node) {
 
 .node-name {
   font-size: 14px;
-  color: #1f2937;
+  color: var(--ink);
 }
 
 .node-actions {
@@ -302,7 +306,7 @@ function buildDeleteAction(node) {
 
 .form-tip {
   margin-left: 8px;
-  color: #9ca3af;
+  color: var(--ink-3);
   font-size: 12px;
 }
 </style>

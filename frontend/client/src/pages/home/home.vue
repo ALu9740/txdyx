@@ -14,7 +14,23 @@
         <text class="order-title">我的订单</text>
         <text class="order-more">查看全部 ›</text>
       </view>
-      <view v-if="orders.length" class="order-list">
+      <view v-if="!ordersLoaded" class="order-list rise-list skeleton">
+        <view v-for="i in 5" :key="i" class="order-item">
+          <view class="row-top">
+            <view class="sk sk-station"></view>
+            <view class="sk sk-amount"></view>
+          </view>
+          <view class="row-mid">
+            <view class="sk sk-addr"></view>
+            <view class="sk sk-tag"></view>
+          </view>
+          <view class="row-bottom">
+            <view class="sk sk-meta"></view>
+            <view class="sk sk-meta-s"></view>
+          </view>
+        </view>
+      </view>
+      <view v-else-if="orders.length" class="order-list rise-list">
         <view v-for="o in orders" :key="o.orderNo" class="order-item" @click="goDetail(o.orderNo)">
           <view class="row-top">
             <text class="row-station">{{ o.stationName || '-' }}</text>
@@ -54,6 +70,8 @@ import { requireLogin } from '../../utils/auth'
 import AgreementModal from '../../components/agreement-modal.vue'
 
 const orders = ref([])
+// 首屏订单摘要骨架：首次拉取结束（成功或失败）前列表区显示占位块
+const ordersLoaded = ref(false)
 const agreementModal = ref(null)
 // 首页播报条：最新一条已发布公告标题，无公告/接口失败回退"系统公告"
 const noticeTitle = ref('')
@@ -93,6 +111,9 @@ function loadOrders() {
     .catch(() => {
       orders.value = []
     })
+    .finally(() => {
+      ordersLoaded.value = true
+    })
 }
 
 function goNotice() {
@@ -120,8 +141,8 @@ function goDetail(orderNo) {
   gap: 12rpx;
   padding: 20rpx 28rpx;
   border-radius: 40rpx;
-  background: linear-gradient(135deg, #e8f0fe 0%, #f5f8ff 100%);
-  border: 1rpx solid #dbe7ff;
+  background: linear-gradient(135deg, var(--brand-weak) 0%, var(--card) 100%);
+  border: 1rpx solid var(--card-edge);
   margin-bottom: 24rpx;
   overflow: hidden;
 }
@@ -142,7 +163,7 @@ function goDetail(orderNo) {
   line-height: 42rpx;
   white-space: nowrap;
   font-size: 27rpx;
-  color: #1d4ed8;
+  color: var(--brand-weak-ink);
   animation: notice-marquee 6s linear infinite;
 }
 
@@ -157,7 +178,7 @@ function goDetail(orderNo) {
 
 .notice-arrow {
   font-size: 32rpx;
-  color: #909399;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
@@ -171,17 +192,17 @@ function goDetail(orderNo) {
 .order-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .order-more {
   font-size: 24rpx;
-  color: #1d4ed8;
+  color: var(--brand-strong);
 }
 
 .order-item {
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #f0f1f5;
+  border-bottom: 1rpx solid var(--divider);
 }
 
 .order-item:last-child {
@@ -197,7 +218,7 @@ function goDetail(orderNo) {
 
 .row-station {
   font-size: 28rpx;
-  color: #303133;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -206,7 +227,7 @@ function goDetail(orderNo) {
 .row-amount {
   font-size: 28rpx;
   font-weight: 600;
-  color: #f59e0b;
+  color: var(--warn);
   flex-shrink: 0;
   margin-left: 16rpx;
 }
@@ -222,7 +243,7 @@ function goDetail(orderNo) {
 .row-addr {
   flex: 1;
   font-size: 25rpx;
-  color: #606266;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -231,8 +252,8 @@ function goDetail(orderNo) {
 .row-status {
   flex-shrink: 0;
   font-size: 22rpx;
-  color: #1d4ed8;
-  background: #e8f0fe;
+  color: var(--brand-weak-ink);
+  background: var(--brand-weak);
   border-radius: 20rpx;
   padding: 4rpx 18rpx;
 }
@@ -246,7 +267,42 @@ function goDetail(orderNo) {
 
 .row-meta {
   font-size: 22rpx;
-  color: #909399;
+  color: var(--text-3);
+}
+
+/* 骨架屏：按真实订单条目三层结构摆灰块（尺寸类名，.sk/.skeleton 为全局原语） */
+.sk-station {
+  width: 40%;
+  height: 32rpx;
+}
+
+.sk-amount {
+  width: 130rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.sk-addr {
+  flex: 1;
+  height: 28rpx;
+}
+
+.sk-tag {
+  width: 110rpx;
+  height: 32rpx;
+  flex-shrink: 0;
+  border-radius: 20rpx;
+}
+
+.sk-meta {
+  width: 30%;
+  height: 24rpx;
+}
+
+.sk-meta-s {
+  width: 26%;
+  height: 24rpx;
 }
 
 .order-empty {
@@ -256,7 +312,7 @@ function goDetail(orderNo) {
 
 .empty-tip {
   font-size: 26rpx;
-  color: #909399;
+  color: var(--text-3);
 }
 
 /* 悬浮发布按钮：右下角、底部导航栏上方 */
@@ -267,7 +323,7 @@ function goDetail(orderNo) {
   width: 112rpx;
   height: 112rpx;
   border-radius: 50%;
-  background: #1d4ed8;
+  background: var(--brand-strong);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card class="search-card">
       <el-form inline>
         <el-form-item label="关键词">
@@ -94,6 +96,7 @@
         <el-button type="primary" :loading="roleDialog.loading" @click="submitRole">保存</el-button>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 
@@ -101,6 +104,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { pageUsers, updateUserStatus, assignUserRole, roleOptions } from '../../api/user'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 
 const query = reactive({
   pageNum: 1,
@@ -234,7 +238,7 @@ onMounted(fetchPage)
 }
 
 .op-disabled {
-  color: #c0c4cc;
+  color: var(--ink-3);
   font-size: 12px;
   cursor: not-allowed;
 }

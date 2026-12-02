@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card shadow="never" class="search-card">
       <el-form inline @submit.prevent>
         <el-form-item label="协议">
@@ -64,12 +66,14 @@
         @size-change="handleSizeChange"
       />
     </el-card>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { agreementRecords, agreementStat } from '../../api/agreement'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 
 const CODE_OPTIONS = [
   { value: 'USER_AGREEMENT', label: '用户服务协议' },

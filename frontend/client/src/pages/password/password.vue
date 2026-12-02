@@ -1,7 +1,24 @@
 <template>
   <view class="page">
     <nav-bar-back title="修改密码" />
-    <view class="card">
+
+    <!-- 无异步数据：骨架一瞬切换，保持全站加载节奏 -->
+    <view v-if="!ready" class="card skeleton">
+      <view class="form-item">
+        <view class="sk sk-label"></view>
+        <view class="sk sk-input"></view>
+      </view>
+      <view class="form-item">
+        <view class="sk sk-label"></view>
+        <view class="sk sk-input"></view>
+      </view>
+      <view class="form-item">
+        <view class="sk sk-label"></view>
+        <view class="sk sk-input"></view>
+      </view>
+      <view class="sk sk-btn"></view>
+    </view>
+    <view v-else class="card">
       <view class="form-item">
         <view class="form-label">原密码</view>
         <uni-easyinput v-model="form.oldPassword" type="password" placeholder="请输入原密码" :maxlength="32" />
@@ -27,7 +44,7 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { nextTick, onMounted, reactive, ref } from 'vue'
 import NavBarBack from '../../components/NavBarBack.vue'
 import { changePassword } from '../../api/user'
 
@@ -37,6 +54,14 @@ const form = reactive({
 })
 const confirmPassword = ref('')
 const saving = ref(false)
+// 无异步数据：骨架一瞬切换，保持全站加载节奏
+const ready = ref(false)
+
+onMounted(() => {
+  nextTick(() => {
+    ready.value = true
+  })
+})
 
 const PWD_RE = /^(?=.*[a-zA-Z])(?=.*\d).{6,32}$/
 
@@ -71,10 +96,28 @@ function handleSubmit() {
 </script>
 
 <style scoped>
+/* 骨架占位块 */
+.sk-label {
+  width: 30%;
+  height: 26rpx;
+  margin-bottom: 16rpx;
+}
+
+.sk-input {
+  width: 100%;
+  height: 80rpx;
+  border-radius: 14rpx;
+}
+
+.sk-btn {
+  height: 88rpx;
+  border-radius: 999rpx;
+}
+
 .tip {
   margin-top: 24rpx;
   text-align: center;
   font-size: 22rpx;
-  color: #c0c4cc;
+  color: var(--text-4);
 }
 </style>

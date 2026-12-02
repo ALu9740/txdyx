@@ -2,6 +2,31 @@
   <view class="page">
     <nav-bar-back title="订单详情" />
 
+    <!-- 首屏骨架：状态卡/订单信息行/进度节点换灰块 -->
+    <view v-if="!loaded" class="skeleton">
+      <view class="status-card">
+        <view class="status-row">
+          <view class="sk sk-st-name"></view>
+          <view class="sk sk-st-amount"></view>
+        </view>
+        <view class="sk sk-st-no"></view>
+      </view>
+      <view class="card">
+        <view v-for="i in 5" :key="i" class="info-row">
+          <view class="sk sk-label"></view>
+          <view class="sk sk-value"></view>
+        </view>
+      </view>
+      <view class="card">
+        <view class="sk sk-sec-title"></view>
+        <view v-for="i in 4" :key="i" class="tl-item">
+          <view class="sk sk-tl-dot"></view>
+          <view class="sk sk-tl-label"></view>
+        </view>
+      </view>
+    </view>
+
+    <template v-else>
     <view class="status-card">
       <view class="status-row">
         <view class="status-name" :class="`t-${detail.status}`">{{ detail.statusName || '-' }}</view>
@@ -66,9 +91,11 @@
       <view class="photo-group">
         <view v-for="p in detail.photos" :key="p.url" class="photo-item">
           <image
-            class="photo"
+            class="photo img-in"
+            :class="{ 'img-loaded': !!photoLoaded[p.url] }"
             :src="p.url"
             mode="aspectFill"
+            @load="photoLoaded[p.url] = true"
             @click="previewPhoto(p.url)"
           />
           <view class="photo-type">{{ p.type === 1 ? '取件照' : '送达照' }}</view>
@@ -85,6 +112,7 @@
         @click="a.handler"
       >{{ a.label }}</view>
     </view>
+    </template>
 
     <cancel-reason-popup
       ref="cancelPopupRef"
@@ -116,6 +144,10 @@ import { getAuth } from '../../utils/auth'
 const orderNo = ref('')
 const detail = ref({})
 const acting = ref(false)
+// 首屏骨架：订单详情首次拉取结束（成功或失败）前显示占位块
+const loaded = ref(false)
+// 订单照片模糊渐显（按 url 记录已加载）
+const photoLoaded = ref({})
 
 const myId = computed(() => String(getAuth().userId || ''))
 const isOwner = computed(
@@ -173,6 +205,9 @@ function loadDetail() {
       detail.value = data || {}
     })
     .catch(() => {})
+    .finally(() => {
+      loaded.value = true
+    })
 }
 
 function copyOrderNo() {
@@ -319,14 +354,61 @@ function formatTime(value) {
 </script>
 
 <style scoped>
+/* 首屏骨架占位块 */
+.sk-st-name {
+  width: 32%;
+  height: 36rpx;
+}
+
+.sk-st-amount {
+  width: 160rpx;
+  height: 40rpx;
+}
+
+.sk-st-no {
+  width: 56%;
+  height: 24rpx;
+  margin-top: 16rpx;
+}
+
+.sk-label {
+  width: 130rpx;
+  height: 26rpx;
+  flex-shrink: 0;
+}
+
+.sk-value {
+  width: 40%;
+  height: 26rpx;
+}
+
+.sk-sec-title {
+  width: 160rpx;
+  height: 30rpx;
+  margin-bottom: 20rpx;
+}
+
+.sk-tl-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4rpx;
+}
+
+.sk-tl-label {
+  flex: 1;
+  height: 28rpx;
+}
+
 /* 状态卡与钱包余额卡同一张白卡：金额本身作脸（左右不留 margin，与下方 .card 对齐） */
 .status-card {
-  background: #ffffff;
-  border: 1px solid #ececf0;
+  background: var(--card);
+  border: 1px solid var(--card-edge);
   border-radius: 32rpx;
   padding: 40rpx 36rpx;
   margin: 0 0 24rpx;
-  color: #1f2329;
+  color: var(--text-1);
 }
 
 .status-row {
@@ -343,30 +425,30 @@ function formatTime(value) {
 .status-amount {
   font-size: 40rpx;
   font-weight: 700;
-  color: #2563eb;
+  color: var(--brand);
   font-variant-numeric: tabular-nums;
 }
 
 .order-no {
   margin-top: 16rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .copy {
   margin-left: 12rpx;
   padding: 2rpx 16rpx;
-  background: #e8f0fe;
-  border: 1px solid #c7dbfb;
+  background: var(--brand-weak);
+  border: 1px solid var(--brand-weak-ink);
   border-radius: 999rpx;
   font-size: 20rpx;
-  color: #1d4ed8;
+  color: var(--brand-weak-ink);
 }
 
 .section-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   margin-bottom: 20rpx;
 }
 
@@ -375,7 +457,7 @@ function formatTime(value) {
   justify-content: space-between;
   align-items: flex-start;
   padding: 22rpx 0;
-  border-bottom: 1px solid #f0f1f5;
+  border-bottom: 1px solid var(--divider);
 }
 
 .info-row:last-child {
@@ -384,25 +466,25 @@ function formatTime(value) {
 
 .info-label {
   font-size: 26rpx;
-  color: #6b7280;
+  color: var(--text-2);
   flex-shrink: 0;
   margin-right: 24rpx;
 }
 
 .info-value {
   font-size: 26rpx;
-  color: #1f2937;
+  color: var(--text-1);
   text-align: right;
   word-break: break-all;
 }
 
 .info-value.strong {
   font-weight: 600;
-  color: #2563eb;
+  color: var(--brand);
 }
 
 .info-value.danger {
-  color: #c0392b;
+  color: var(--bad);
 }
 
 .timeline {
@@ -420,13 +502,13 @@ function formatTime(value) {
   width: 16rpx;
   height: 16rpx;
   border-radius: 50%;
-  background: #e5e7eb;
+  background: var(--card-edge);
   margin-top: 10rpx;
   flex-shrink: 0;
 }
 
 .tl-dot.done {
-  background: #2563eb;
+  background: var(--brand);
 }
 
 .tl-body {
@@ -436,17 +518,17 @@ function formatTime(value) {
 
 .tl-label {
   font-size: 28rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .tl-label.done {
-  color: #1f2937;
+  color: var(--text-1);
   font-weight: 500;
 }
 
 .tl-time {
   font-size: 22rpx;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 4rpx;
 }
 
@@ -464,13 +546,13 @@ function formatTime(value) {
   width: 200rpx;
   height: 200rpx;
   border-radius: 14rpx;
-  background: #f5f6fa;
+  background: var(--bg);
 }
 
 .photo-type {
   margin-top: 8rpx;
   font-size: 22rpx;
-  color: #6b7280;
+  color: var(--text-2);
   text-align: center;
 }
 
@@ -482,7 +564,7 @@ function formatTime(value) {
   display: flex;
   gap: 20rpx;
   padding: 20rpx 24rpx calc(20rpx + env(safe-area-inset-bottom));
-  background: #ffffff;
+  background: var(--card);
   box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.06);
   z-index: 100;
 }
@@ -499,14 +581,14 @@ function formatTime(value) {
 }
 
 .action-btn.primary {
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
 }
 
 .action-btn.plain {
-  background: #ffffff;
-  color: #6b7280;
-  border: 1px solid #d1d5db;
+  background: var(--card);
+  color: var(--text-2);
+  border: 1px solid var(--card-edge);
 }
 
 .action-btn.disabled {

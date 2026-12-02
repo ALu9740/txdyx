@@ -2,7 +2,16 @@
   <view class="page">
     <nav-bar-back title="我的钱包" />
 
-    <view class="balance-card">
+    <!-- 余额首屏骨架：标签/大数字/动作按钮位换灰块 -->
+    <view v-if="!balanceLoaded" class="balance-card skeleton">
+      <view class="sk sk-balance-label"></view>
+      <view class="sk sk-balance-num"></view>
+      <view class="balance-actions">
+        <view class="sk sk-action"></view>
+        <view class="sk sk-action"></view>
+      </view>
+    </view>
+    <view v-else class="balance-card">
       <view class="balance-label">当前余额（元）</view>
       <view class="balance-num">{{ balanceText }}</view>
       <view class="balance-actions">
@@ -23,8 +32,19 @@
       </view>
     </scroll-view>
 
-    <view class="card list-card">
-      <view v-if="!list.length && !listLoading" class="empty">暂无流水记录</view>
+    <!-- 流水首屏加载骨架：照抄流水行结构，文字/金额位换灰块 -->
+    <view v-if="listLoading && !list.length" class="card list-card rise-list skeleton">
+      <view v-for="i in 5" :key="i" class="tx-row">
+        <view class="tx-left">
+          <view class="sk sk-type"></view>
+          <view class="sk sk-time"></view>
+          <view class="sk sk-order"></view>
+        </view>
+        <view class="sk sk-tx-amount"></view>
+      </view>
+    </view>
+    <view v-else class="card list-card rise-list">
+      <view v-if="!list.length" class="empty">暂无流水记录</view>
       <view v-for="t in list" :key="t.id" class="tx-row">
         <view class="tx-left">
           <view class="tx-type">{{ typeText(t.type) }}</view>
@@ -89,6 +109,8 @@ const agreementModal = ref(null)
 const PAGE_SIZE = 20
 
 const balance = ref(0)
+// 余额首屏骨架：首次拉取结束（成功或失败）前数字区显示占位块
+const balanceLoaded = ref(false)
 const list = ref([])
 const pageNum = ref(1)
 const finished = ref(false)
@@ -141,7 +163,9 @@ onShow(() => {
 function loadBalance() {
   getMyWallet().then((data) => {
     balance.value = data ? data.balance : 0
-  }).catch(() => {})
+  }).catch(() => {}).finally(() => {
+    balanceLoaded.value = true
+  })
 }
 
 function reloadList() {
@@ -241,22 +265,22 @@ function formatTime(value) {
 <style scoped>
 .page {
   min-height: 100vh;
-  background: #f5f6fa;
+  background: var(--bg);
 }
 
 /* 余额卡：白底 1px 边的平卡，大数字本身就是脸 */
 .balance-card {
-  background: #ffffff;
-  border: 1px solid #ececf0;
+  background: var(--card);
+  border: 1px solid var(--card-edge);
   border-radius: 32rpx;
   padding: 44rpx 36rpx 40rpx;
   margin: 16rpx 24rpx 32rpx;
-  color: #1f2329;
+  color: var(--text-1);
 }
 
 .balance-label {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .balance-num {
@@ -286,13 +310,13 @@ function formatTime(value) {
 }
 
 .action-recharge {
-  background: #e8f0fe;
-  color: #1d4ed8;
+  background: var(--brand-weak);
+  color: var(--brand-weak-ink);
 }
 
 .action-withdraw {
-  background: #f0f2f5;
-  color: #374151;
+  background: var(--divider);
+  color: var(--text-2);
 }
 
 .filter-scroll {
@@ -309,16 +333,16 @@ function formatTime(value) {
 .filter-item {
   padding: 12rpx 28rpx;
   border-radius: 999rpx;
-  background: #ffffff;
-  color: #6b7280;
+  background: var(--card);
+  color: var(--text-2);
   font-size: 26rpx;
-  border: 1px solid #ececf0;
+  border: 1px solid var(--card-edge);
 }
 
 .filter-item.active {
-  background: #e8f0fe;
-  color: #1d4ed8;
-  border-color: #c7dbfb;
+  background: var(--brand-weak);
+  color: var(--brand-weak-ink);
+  border-color: var(--brand-weak);
   font-weight: 500;
 }
 
@@ -332,7 +356,7 @@ function formatTime(value) {
   align-items: center;
   justify-content: space-between;
   padding: 24rpx 0;
-  border-bottom: 1px solid #f0f1f5;
+  border-bottom: 1px solid var(--divider);
 }
 
 .tx-row:last-child {
@@ -346,19 +370,19 @@ function formatTime(value) {
 
 .tx-type {
   font-size: 28rpx;
-  color: #1f2937;
+  color: var(--text-1);
   font-weight: 500;
 }
 
 .tx-time {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 8rpx;
 }
 
 .tx-order {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 4rpx;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -375,31 +399,73 @@ function formatTime(value) {
 
 /* 金钱的安静极性：收入绿带 +，普通支出墨色，不红 */
 .tx-amount.in {
-  color: #217a53;
+  color: var(--ok);
 }
 
 .tx-amount.out {
-  color: #1f2329;
+  color: var(--text-1);
+}
+
+/* 骨架屏：余额卡 + 流水行摆灰块（尺寸类名，.sk/.skeleton 为全局原语） */
+.sk-balance-label {
+  width: 32%;
+  height: 26rpx;
+}
+
+.sk-balance-num {
+  width: 46%;
+  height: 72rpx;
+  margin-top: 14rpx;
+}
+
+.sk-action {
+  flex: 1;
+  height: 80rpx;
+  border-radius: 20rpx;
+}
+
+.sk-type {
+  width: 40%;
+  height: 30rpx;
+}
+
+.sk-time {
+  width: 50%;
+  height: 24rpx;
+  margin-top: 8rpx;
+}
+
+.sk-order {
+  width: 70%;
+  height: 24rpx;
+  margin-top: 4rpx;
+}
+
+.sk-tx-amount {
+  width: 140rpx;
+  height: 36rpx;
+  margin-left: 24rpx;
+  flex-shrink: 0;
 }
 
 .empty {
   padding: 80rpx 0;
   text-align: center;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 26rpx;
 }
 
 .load-tip {
   padding: 24rpx 0;
   text-align: center;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 24rpx;
 }
 
 .mask {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--mask);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -408,7 +474,7 @@ function formatTime(value) {
 
 .modal {
   width: 600rpx;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 24rpx;
   padding: 40rpx 36rpx;
 }
@@ -416,7 +482,7 @@ function formatTime(value) {
 .modal-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   text-align: center;
 }
 
@@ -430,8 +496,8 @@ function formatTime(value) {
   flex: 1;
   height: 64rpx;
   border-radius: 12rpx;
-  background: #f5f6fa;
-  color: #4b5563;
+  background: var(--bg);
+  color: var(--text-2);
   font-size: 26rpx;
   display: flex;
   align-items: center;
@@ -440,16 +506,16 @@ function formatTime(value) {
 }
 
 .quick-chip.active {
-  background: #e8f0fe;
-  color: #1d4ed8;
-  border-color: #c7dbfb;
+  background: var(--brand-weak);
+  color: var(--brand-weak-ink);
+  border-color: var(--brand-weak);
   font-weight: 500;
 }
 
 .amount-input-row {
   display: flex;
   align-items: center;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--card-edge);
   border-radius: 12rpx;
   padding: 0 24rpx;
   margin-top: 28rpx;
@@ -459,7 +525,7 @@ function formatTime(value) {
 .yuan {
   font-size: 34rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   margin-right: 16rpx;
 }
 
@@ -468,34 +534,34 @@ function formatTime(value) {
   height: 100%;
   font-size: 34rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .amount-placeholder {
-  color: #6b7280;
+  color: var(--text-2);
   font-weight: 400;
 }
 
 .modal-hint {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 16rpx;
   text-align: center;
 }
 
 .modal-error {
   font-size: 24rpx;
-  color: #c0392b;
+  color: var(--bad);
   margin-top: 16rpx;
   text-align: center;
 }
 
 .input-error {
-  border-color: #c0392b;
+  border-color: var(--bad);
 }
 
 .modal-btn.invalid {
-  background: #b6bcc8;
+  background: var(--text-4);
   color: #ffffff;
 }
 

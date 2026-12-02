@@ -106,7 +106,7 @@ async function submit() {
 <style scoped>
 .captcha-sub {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--ink-3);
   margin-bottom: 12px;
 }
 
@@ -119,7 +119,7 @@ async function submit() {
   width: 100%;
   border-radius: 6px;
   margin-bottom: 12px;
-  background: #f3f4f6;
+  background: var(--sheet-2);
   display: block;
 }
 
@@ -128,7 +128,7 @@ async function submit() {
   width: 100%;
   overflow: hidden;
   border-radius: 6px;
-  background: #f3f4f6;
+  background: var(--sheet-2);
   cursor: crosshair;
 }
 
@@ -143,9 +143,9 @@ async function submit() {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #2563eb;
-  border: 2px solid #ffffff;
-  color: #fff;
+  background: var(--brand);
+  border: 2px solid var(--sheet);
+  color: var(--sheet);
   font-size: 12px;
   display: flex;
   align-items: center;

@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card shadow="never" class="search-card">
       <el-form inline @submit.prevent>
         <el-form-item label="时间范围">
@@ -137,12 +139,14 @@
         </div>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { pageOperLogs, exportOperLogs } from '../../api/syslog'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 import { ElMessage } from 'element-plus'
 
 // 类型是类目不是风险态：一律中性灰标签，语义色只留给"结果"列
@@ -313,7 +317,7 @@ function formatTime(value) {
 
 /* 耗时超 1 秒给琥珀警示，正常墨色 */
 .cost-slow {
-  color: #b88230;
+  color: var(--warning);
   font-weight: 600;
 }
 
@@ -346,6 +350,6 @@ function formatTime(value) {
 }
 
 .detail-error {
-  color: #c45656;
+  color: var(--danger);
 }
 </style>

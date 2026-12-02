@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card shadow="never" class="search-card">
       <el-form inline @submit.prevent>
         <el-form-item label="用户">
@@ -154,11 +156,13 @@
         </div>
       </div>
     </el-dialog>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import { aiManualClose, aiManualMessages, aiManualPage, aiManualReply } from '../../api/ai'
@@ -399,7 +403,7 @@ function formatTime(value) {
 
 .conv-bubble {
   max-width: 75%;
-  background: #ffffff;
+  background: var(--sheet);
   border-radius: 10px;
   padding: 10px 14px;
 }

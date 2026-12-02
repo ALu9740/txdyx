@@ -1,5 +1,6 @@
 <template>
   <view class="page login-page">
+    <theme-fab />
     <view class="brand">
       <image class="brand-logo" src="/static/logo.jpg" mode="aspectFill" />
       <h1 class="brand-name">同学带一下</h1>
@@ -39,6 +40,7 @@ import { reactive, ref } from 'vue'
 import { login } from '../../api/auth'
 import { setAuth } from '../../utils/auth'
 import CaptchaPopup from '../../components/captcha-popup.vue'
+import ThemeFab from '../../components/theme-fab.vue'
 
 const form = reactive({
   studentNo: '',
@@ -90,7 +92,7 @@ function goForgot() {
   justify-content: center;
   padding: 64rpx 48rpx;
   box-sizing: border-box;
-  background: #f5f6fa;
+  background: var(--bg);
 }
 
 .brand {
@@ -104,21 +106,21 @@ function goForgot() {
   width: 140rpx;
   height: 140rpx;
   border-radius: 32rpx;
-  border: 1px solid #ececf0;
+  border: 1px solid var(--card-edge);
 }
 
 .brand-name {
   margin: 28rpx 0 0;
   font-size: 40rpx;
   font-weight: 700;
-  color: #111827;
+  color: var(--text-1);
   letter-spacing: 2rpx;
 }
 
 .brand-slogan {
   margin-top: 12rpx;
   font-size: 26rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .login-links {

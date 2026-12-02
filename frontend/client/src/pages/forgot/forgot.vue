@@ -1,5 +1,6 @@
 <template>
   <view class="page">
+    <theme-fab />
     <view class="card">
       <view class="form-item">
         <view class="form-label">邮箱</view>
@@ -39,6 +40,7 @@
 import { reactive, ref } from 'vue'
 import { sendEmailCode, resetPassword } from '../../api/auth'
 import CaptchaPopup from '../../components/captcha-popup.vue'
+import ThemeFab from '../../components/theme-fab.vue'
 
 const form = reactive({
   email: '',
@@ -137,7 +139,7 @@ async function onCaptchaSuccess(captchaId) {
   height: 72rpx;
   line-height: 72rpx;
   border-radius: 14rpx;
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
   font-size: 24rpx;
 }

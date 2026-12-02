@@ -14,8 +14,29 @@
       </view>
     </scroll-view>
 
-    <view class="card list-card">
-      <view v-if="!list.length && !listLoading" class="empty">
+    <!-- 首屏加载骨架：照抄骑手订单行结构，文字/操作按钮位换灰块 -->
+    <view v-if="listLoading && !list.length" class="card list-card rise-list skeleton">
+      <view v-for="i in 5" :key="i" class="order-row">
+        <view class="row-top">
+          <view class="sk sk-station"></view>
+          <view class="sk sk-amount"></view>
+        </view>
+        <view class="row-mid">
+          <view class="sk sk-addr"></view>
+          <view class="sk sk-tag"></view>
+        </view>
+        <view class="row-bottom">
+          <view class="sk sk-meta"></view>
+          <view class="sk sk-meta"></view>
+        </view>
+        <view class="row-actions">
+          <view class="sk sk-btn"></view>
+          <view class="sk sk-btn"></view>
+        </view>
+      </view>
+    </view>
+    <view v-else class="card list-card rise-list">
+      <view v-if="!list.length" class="empty">
         你还没有相关订单
       </view>
       <view v-for="o in list" :key="o.id" class="order-row" @click="goDetail(o)">
@@ -192,13 +213,13 @@ function formatTime(value) {
 .filter-item {
   padding: 12rpx 28rpx;
   border-radius: 999rpx;
-  background: #ffffff;
-  color: #6b7280;
+  background: var(--card);
+  color: var(--text-2);
   font-size: 26rpx;
 }
 
 .filter-item.active {
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
   font-weight: 500;
 }
@@ -210,7 +231,7 @@ function formatTime(value) {
 
 .order-row {
   padding: 26rpx 0;
-  border-bottom: 1px solid #f0f1f5;
+  border-bottom: 1px solid var(--divider);
 }
 
 .order-row:last-child {
@@ -226,13 +247,13 @@ function formatTime(value) {
 .station {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .amount {
   font-size: 32rpx;
   font-weight: 700;
-  color: #2563eb;
+  color: var(--brand);
   margin-left: 20rpx;
   flex-shrink: 0;
 }
@@ -246,7 +267,7 @@ function formatTime(value) {
 
 .addr {
   font-size: 26rpx;
-  color: #6b7280;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -261,28 +282,28 @@ function formatTime(value) {
 }
 
 .status-tag.s-2 {
-  background: #e0e7ff;
-  color: #4338ca;
+  background: var(--brand-weak);
+  color: var(--brand-weak-ink);
 }
 
 .status-tag.s-3 {
-  background: #cffafe;
-  color: #0e7490;
+  background: var(--brand-weak);
+  color: var(--brand-weak-ink);
 }
 
 .status-tag.s-4 {
-  background: #d1fae5;
-  color: #047857;
+  background: var(--ok-weak);
+  color: var(--ok);
 }
 
 .status-tag.s-5 {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--ok-weak);
+  color: var(--ok);
 }
 
 .status-tag.s-6 {
-  background: #f3f4f6;
-  color: #6b7280;
+  background: var(--divider);
+  color: var(--text-2);
 }
 
 .row-bottom {
@@ -311,32 +332,68 @@ function formatTime(value) {
 }
 
 .mini-btn.primary {
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
 }
 
 .mini-btn.plain {
-  background: #ffffff;
-  color: #6b7280;
-  border: 1px solid #d1d5db;
+  background: var(--card);
+  color: var(--text-2);
+  border: 1px solid var(--card-edge);
 }
 
 .meta {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .empty {
   padding: 80rpx 0;
   text-align: center;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 26rpx;
+}
+
+/* 骨架屏：按真实骑手订单行结构摆灰块（尺寸类名，.sk/.skeleton 为全局原语） */
+.sk-station {
+  width: 40%;
+  height: 32rpx;
+}
+
+.sk-amount {
+  width: 130rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+  margin-left: 20rpx;
+}
+
+.sk-addr {
+  flex: 1;
+  height: 28rpx;
+}
+
+.sk-tag {
+  width: 110rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.sk-meta {
+  width: 30%;
+  height: 24rpx;
+}
+
+.sk-btn {
+  width: 180rpx;
+  height: 56rpx;
+  border-radius: 999rpx;
 }
 
 .load-tip {
   padding: 24rpx 0;
   text-align: center;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 24rpx;
 }
 </style>

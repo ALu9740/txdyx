@@ -2,8 +2,26 @@
   <view class="page">
     <nav-bar-back title="接单大厅" />
 
-    <view class="card list-card">
-      <view v-if="!list.length && !listLoading" class="empty">暂无可接订单，刷新看看吧</view>
+    <!-- 首屏加载骨架：照抄接单池行结构，文字/接单按钮位换灰块 -->
+    <view v-if="listLoading && !list.length" class="card list-card rise-list skeleton">
+      <view v-for="i in 5" :key="i" class="pool-row">
+        <view class="pool-main">
+          <view class="row-top">
+            <view class="sk sk-station"></view>
+            <view class="sk sk-amount"></view>
+          </view>
+          <view class="sk sk-addr"></view>
+          <view class="sk sk-desc"></view>
+          <view class="meta-row">
+            <view class="sk sk-meta"></view>
+            <view class="sk sk-meta"></view>
+          </view>
+        </view>
+        <view class="sk sk-grab"></view>
+      </view>
+    </view>
+    <view v-else class="card list-card rise-list">
+      <view v-if="!list.length" class="empty">暂无可接订单，刷新看看吧</view>
       <view v-for="o in list" :key="o.id" class="pool-row">
         <view class="pool-main">
           <view class="row-top">
@@ -126,7 +144,7 @@ function formatTime(value) {
   align-items: center;
   gap: 24rpx;
   padding: 26rpx 0;
-  border-bottom: 1px solid #f0f1f5;
+  border-bottom: 1px solid var(--divider);
 }
 
 .pool-row:last-child {
@@ -147,7 +165,7 @@ function formatTime(value) {
 .station {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -156,7 +174,7 @@ function formatTime(value) {
 .amount {
   font-size: 32rpx;
   font-weight: 700;
-  color: #217a53;
+  color: var(--ok);
   margin-left: 20rpx;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
@@ -165,7 +183,7 @@ function formatTime(value) {
 .addr {
   margin-top: 10rpx;
   font-size: 26rpx;
-  color: #6b7280;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -174,7 +192,7 @@ function formatTime(value) {
 .desc {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -188,7 +206,7 @@ function formatTime(value) {
 
 .meta {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 /* 接单是本屏唯一主动作：品牌蓝平色药丸 */
@@ -197,7 +215,7 @@ function formatTime(value) {
   width: 140rpx;
   height: 72rpx;
   border-radius: 999rpx;
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
   font-size: 28rpx;
   font-weight: 500;
@@ -214,14 +232,51 @@ function formatTime(value) {
 .empty {
   padding: 80rpx 0;
   text-align: center;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 26rpx;
+}
+
+/* 骨架屏：按接单池行结构摆灰块（尺寸类名，.sk/.skeleton 为全局原语） */
+.sk-station {
+  width: 40%;
+  height: 32rpx;
+}
+
+.sk-amount {
+  width: 130rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+  margin-left: 20rpx;
+}
+
+.sk-addr {
+  width: 90%;
+  height: 28rpx;
+  margin-top: 10rpx;
+}
+
+.sk-desc {
+  width: 60%;
+  height: 24rpx;
+  margin-top: 8rpx;
+}
+
+.sk-meta {
+  width: 30%;
+  height: 24rpx;
+}
+
+.sk-grab {
+  width: 140rpx;
+  height: 72rpx;
+  border-radius: 999rpx;
+  flex-shrink: 0;
 }
 
 .load-tip {
   padding: 24rpx 0;
   text-align: center;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 24rpx;
 }
 </style>

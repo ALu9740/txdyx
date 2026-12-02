@@ -1,7 +1,22 @@
 <template>
   <view class="page">
+    <!-- 首屏骨架：骑手状态未就绪前，按申请表单卡结构摆灰块 -->
+    <view v-if="!loaded" class="card skeleton">
+      <view class="sk sk-title"></view>
+      <view class="sk sk-desc"></view>
+      <view class="form-item">
+        <view class="sk sk-label"></view>
+        <view class="sk sk-input"></view>
+      </view>
+      <view class="form-item">
+        <view class="sk sk-label"></view>
+        <view class="sk sk-photo"></view>
+      </view>
+      <view class="sk sk-btn"></view>
+    </view>
+
     <!-- 申请表单：首次申请 / 被驳回重新提交 -->
-    <view v-if="view === 'form'" class="card">
+    <view v-else-if="view === 'form'" class="card">
       <view class="section-title">{{ isReapply ? '重新提交申请' : '成为校园骑手' }}</view>
       <view class="section-desc">提交真实姓名与学生证照片，管理员审核通过后即可接单</view>
 
@@ -19,7 +34,14 @@
       <view class="form-item">
         <view class="form-label">学生证正面照（jpg / png，不超过 5MB）</view>
         <view class="photo-box" @click="choosePhoto">
-          <image v-if="form.previewUrl" class="photo" :src="form.previewUrl" mode="aspectFill" />
+          <image
+            v-if="form.previewUrl"
+            class="photo img-in"
+            :class="{ 'img-loaded': photoLoaded }"
+            :src="form.previewUrl"
+            mode="aspectFill"
+            @load="photoLoaded = true"
+          />
           <view v-else class="photo-placeholder">
             <text class="photo-plus">+</text>
             <text class="photo-tip">点击上传学生证</text>
@@ -128,6 +150,10 @@ const uploading = ref(false)
 const submitting = ref(false)
 const isReapply = ref(false)
 const agreedRider = ref(false)
+// 首屏骨架：骑手状态首次拉取结束（成功或失败）前显示占位块
+const loaded = ref(false)
+// 证件照模糊渐显
+const photoLoaded = ref(false)
 
 const form = reactive({
   realName: '',
@@ -163,6 +189,7 @@ onShow(() => {
     })
     .finally(() => {
       loading.value = false
+      loaded.value = true
     })
 })
 
@@ -247,6 +274,42 @@ function formatTime(value) {
 </script>
 
 <style scoped>
+/* 首屏骨架占位块 */
+.sk-title {
+  width: 44%;
+  height: 36rpx;
+}
+
+.sk-desc {
+  width: 88%;
+  height: 24rpx;
+  margin: 16rpx 0 40rpx;
+}
+
+.sk-label {
+  width: 52%;
+  height: 26rpx;
+  margin-bottom: 16rpx;
+}
+
+.sk-input {
+  width: 100%;
+  height: 88rpx;
+  border-radius: 16rpx;
+}
+
+.sk-photo {
+  width: 320rpx;
+  height: 220rpx;
+  border-radius: 16rpx;
+}
+
+.sk-btn {
+  height: 88rpx;
+  border-radius: 999rpx;
+  margin-top: 36rpx;
+}
+
 /* 骑手协议勾选 */
 .agree-row {
   display: flex;
@@ -261,16 +324,16 @@ function formatTime(value) {
   height: 36rpx;
   margin-top: 2rpx;
   border-radius: 50%;
-  border: 2rpx solid #c7d2fe;
-  background: #f8faff;
+  border: 2rpx solid var(--brand-weak);
+  background: var(--brand-weak);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .agree-check.checked {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: var(--brand);
+  border-color: var(--brand);
 }
 
 .check-dot {
@@ -284,36 +347,36 @@ function formatTime(value) {
   flex: 1;
   font-size: 24rpx;
   line-height: 1.7;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .agree-link {
-  color: #1d4ed8;
+  color: var(--brand-strong);
 }
 
 .section-title {
   font-size: 36rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .section-desc {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 40rpx;
 }
 
 .input {
   height: 88rpx;
-  background: #f5f6fa;
+  background: var(--bg);
   border-radius: 16rpx;
   padding: 0 24rpx;
   font-size: 28rpx;
 }
 
 .placeholder {
-  color: #c0c4cc;
+  color: var(--text-4);
 }
 
 .photo-box {
@@ -330,8 +393,8 @@ function formatTime(value) {
   width: 320rpx;
   height: 220rpx;
   border-radius: 16rpx;
-  border: 2rpx dashed #c7d2fe;
-  background: #f8faff;
+  border: 2rpx dashed var(--brand-weak);
+  background: var(--brand-weak);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -341,19 +404,19 @@ function formatTime(value) {
 
 .photo-plus {
   font-size: 64rpx;
-  color: #93b4f5;
+  color: var(--brand-weak-ink);
   line-height: 1;
 }
 
 .photo-tip {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .uploading-tip {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #2563eb;
+  color: var(--brand);
 }
 
 .status-card {
@@ -376,8 +439,8 @@ function formatTime(value) {
 }
 
 .status-icon.waiting {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--warn-weak);
+  color: var(--warn);
 }
 
 .status-icon.waiting::after {
@@ -389,8 +452,8 @@ function formatTime(value) {
 }
 
 .status-icon.success {
-  background: #d1fae5;
-  color: #047857;
+  background: var(--ok-weak);
+  color: var(--ok);
 }
 
 .status-icon.success::after {
@@ -404,8 +467,8 @@ function formatTime(value) {
 }
 
 .status-icon.error {
-  background: #fde8e8;
-  color: #c0392b;
+  background: var(--bad-weak);
+  color: var(--bad);
 }
 
 .status-icon.error::before,
@@ -429,13 +492,13 @@ function formatTime(value) {
 .status-title {
   font-size: 34rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .status-desc {
   margin-top: 12rpx;
   font-size: 26rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .rider-stats {
@@ -447,7 +510,7 @@ function formatTime(value) {
 
 .stat {
   flex: 1;
-  background: #f8faff;
+  background: var(--brand-weak);
   border-radius: 16rpx;
   padding: 28rpx 0;
   display: flex;
@@ -458,13 +521,13 @@ function formatTime(value) {
 .stat-num {
   font-size: 44rpx;
   font-weight: 700;
-  color: #2563eb;
+  color: var(--brand);
 }
 
 .stat-label {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .info-row {
@@ -472,24 +535,24 @@ function formatTime(value) {
   display: flex;
   justify-content: space-between;
   padding: 20rpx 0;
-  border-top: 1rpx solid #f0f1f5;
+  border-top: 1rpx solid var(--divider);
   margin-top: 8rpx;
 }
 
 .info-label {
   font-size: 26rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .info-value {
   font-size: 26rpx;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .reject-reason {
   width: 100%;
   margin: 32rpx 0;
-  background: #fef2f2;
+  background: var(--bad-weak);
   border-radius: 16rpx;
   padding: 24rpx;
   display: flex;
@@ -499,7 +562,7 @@ function formatTime(value) {
 
 .reason-text {
   font-size: 28rpx;
-  color: #b91c1c;
+  color: var(--bad);
 }
 .rider-entry {
   display: flex;
@@ -512,7 +575,7 @@ function formatTime(value) {
   flex: 1;
   height: 80rpx;
   border-radius: 999rpx;
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
   font-size: 28rpx;
   font-weight: 500;
@@ -522,8 +585,8 @@ function formatTime(value) {
 }
 
 .entry-btn.plain {
-  background: #e8f0fe;
-  color: #1d4ed8;
-  border: 1px solid #c7dbfb;
+  background: var(--brand-weak);
+  color: var(--brand-weak-ink);
+  border: 1px solid var(--brand-weak);
 }
 </style>

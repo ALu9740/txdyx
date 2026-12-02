@@ -88,7 +88,7 @@ function handleRefuse() {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(17, 24, 39, 0.55);
+  background: var(--mask);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -98,7 +98,7 @@ function handleRefuse() {
 .agreement-sheet {
   width: 100%;
   max-width: 640rpx;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 40rpx;
   padding: 48rpx 40rpx 40rpx;
   box-shadow: 0 24rpx 60rpx rgba(17, 24, 39, 0.2);
@@ -108,14 +108,14 @@ function handleRefuse() {
   width: 72rpx;
   height: 8rpx;
   border-radius: 999rpx;
-  background: #c7dbfb;
+  background: var(--brand-weak);
   margin: 0 auto 28rpx;
 }
 
 .sheet-title {
   font-size: 36rpx;
   font-weight: 700;
-  color: #111827;
+  color: var(--text-1);
   text-align: center;
 }
 
@@ -123,13 +123,13 @@ function handleRefuse() {
   margin-top: 16rpx;
   font-size: 25rpx;
   line-height: 1.6;
-  color: #6b7280;
+  color: var(--text-2);
   text-align: center;
 }
 
 .agree-list {
   margin-top: 36rpx;
-  background: #f8faff;
+  background: var(--brand-weak);
   border-radius: 24rpx;
   padding: 8rpx 24rpx;
 }
@@ -142,25 +142,25 @@ function handleRefuse() {
 }
 
 .agree-item + .agree-item {
-  border-top: 1rpx solid #eef2fb;
+  border-top: 1rpx solid var(--divider);
 }
 
 .item-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #1d4ed8;
+  color: var(--brand-strong);
 }
 
 .item-version {
   margin-left: 12rpx;
   font-size: 22rpx;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .item-arrow {
   font-size: 32rpx;
-  color: #93b4f5;
+  color: var(--brand);
 }
 
 .sheet-actions {
@@ -173,7 +173,7 @@ function handleRefuse() {
   flex: 1;
   height: 84rpx;
   border-radius: 999rpx;
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
   font-size: 28rpx;
   font-weight: 500;
@@ -183,8 +183,8 @@ function handleRefuse() {
 }
 
 .action-btn.plain {
-  background: #e8f0fe;
-  color: #6b7280;
+  background: var(--brand-weak);
+  color: var(--text-2);
 }
 
 .action-btn.disabled {

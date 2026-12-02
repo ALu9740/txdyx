@@ -1,5 +1,9 @@
 <template>
   <div class="login-page">
+    <!-- 悬浮主题切换：点击循环 自动/浅色/深色 -->
+    <button class="theme-fab" :title="fabTitle" @click="cycleTheme">
+      <el-icon :size="18"><component :is="fabIcon" /></el-icon>
+    </button>
     <div class="login-brand">
       <div class="brand-header">
         <img :src="logoUrl" class="brand-logo" alt="logo" />
@@ -53,10 +57,24 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Monitor, Sunny, Moon } from '@element-plus/icons-vue'
 import logoUrl from '../assets/logo.jpg'
+import { useTheme } from '../composables/useTheme'
+
+/* 悬浮主题按钮：循环 自动→浅色→深色 */
+const { mode, setMode } = useTheme()
+const FAB_ICONS = { auto: Monitor, light: Sunny, dark: Moon }
+const fabIcon = computed(() => FAB_ICONS[mode.value])
+const fabTitle = computed(() =>
+  mode.value === 'auto' ? '当前：自动（跟随系统），点击切换' : mode.value === 'light' ? '当前：浅色，点击切换' : '当前：深色，点击切换'
+)
+function cycleTheme() {
+  const order = ['auto', 'light', 'dark']
+  setMode(order[(order.indexOf(mode.value) + 1) % order.length])
+}
 import { login } from '../api/auth'
 import { useAuthStore } from '../stores/auth'
 import CaptchaDialog from '../components/CaptchaDialog.vue'
@@ -103,6 +121,35 @@ async function onCaptchaSuccess(captchaId) {
 </script>
 
 <style scoped>
+/* 悬浮主题按钮：右上角圆形，卡纸底 + 描边，循环切换三态 */
+.theme-fab {
+  position: fixed;
+  top: 32px;
+  right: 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--sheet-edge);
+  background: var(--sheet);
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(31, 35, 41, 0.08);
+  transition: color var(--dur-fast) var(--ease-out-quint),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.theme-fab:hover {
+  color: var(--brand);
+}
+
+.theme-fab:active {
+  transform: scale(0.94);
+}
+
 /* framed-sheet 的登录门外延：框架底色 + 白色面板，1px 边分隔 */
 .login-page {
   height: 100vh;
@@ -182,8 +229,8 @@ async function onCaptchaSuccess(captchaId) {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.5 2.5L10 3.5' stroke='%231d4ed8' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center no-repeat;
-  border: 1px solid #d7e0ef;
+  background: var(--sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.5 2.5L10 3.5' stroke='%231d4ed8' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center no-repeat;
+  border: 1px solid var(--brand-weak);
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -204,7 +251,7 @@ async function onCaptchaSuccess(captchaId) {
   justify-content: center;
   padding: 24px;
   box-sizing: border-box;
-  background: #ffffff;
+  background: var(--sheet);
   border-left: 1px solid var(--sheet-edge);
 }
 

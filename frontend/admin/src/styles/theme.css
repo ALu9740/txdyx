@@ -1,30 +1,241 @@
-/* ===== 同学带一下 · 管理后台设计令牌（framed-sheet 方向，seed 43522719）=====
- * 结构：L 形着色框架（侧栏 + 顶栏同一底色、无分隔线）+ 白色内页
+/* ===== 同学带一下 · 管理后台设计令牌（framed-sheet 方向）=====
+ * 结构：L 形着色框架（侧栏 + 顶栏同一底色、无分隔线）+ 白色卡纸内页
  *       （内页自右侧、底部向窗口内缩 8px，1px 边、16px 圆角、无阴影）。
+ * 主题：light / dark 双套令牌，html 根挂 .dark 类切换，配 View Transitions 全屏柔和过渡。
  * 色彩预算 <3%：品牌蓝只出现在 logo、每屏唯一主动作与数据上，框架一律灰。
- * 表格：无表头色带、无斑马纹，12px 灰色小写表头，数字右对齐 + 等宽数字。
+ * 暗色为深灰蓝系：框架 zinc-900 带蓝调，卡纸亮一档，保持 L 形层次不反转。
+ * 动效：全局统一 quintic 减速曲线（苹果系手感），时长三档 150/250/400ms。
  */
+
+/* ============================== 令牌 · 浅色 ============================== */
 :root {
-  /* 品牌与框架 */
+  color-scheme: light;
+
+  /* —— 品牌与语义色 —— */
   --brand: #2563eb;
-  --frame: #f6f7f9; /* 框架底：品牌蓝的低饱和蓝灰阶 */
-  --frame-deep: #e8edf4; /* 更深一档的框架色：登录页等独立场景，衬托白色卡纸 */
-  --sheet: #ffffff;
-  --sheet-edge: #e9ebee;
+  --brand-strong: #1d4ed8;          /* hover 加深 */
+  --brand-weak: #eef3fd;            /* 品牌浅底（选中底、弱填充） */
+  --brand-weak-ink: #1d4ed8;        /* 浅底上的文字 */
+  --success: #217a53;
+  --success-weak: #e9f5ef;
+  --warning: #b45309;
+  --warning-weak: #fdf1e3;
+  --danger: #c0392b;
+  --danger-weak: #fbeae8;
+  --info: #6b7280;
+  --info-weak: #f2f3f5;
+  --cyan: #0e7490;                  /* 流程流转中（已接单/配送中） */
+
+  /* —— 框架与卡纸 —— */
+  --frame: #f6f7f9;                 /* 框架底：品牌蓝的低饱和蓝灰阶 */
+  --frame-deep: #e8edf4;            /* 更深一档框架色：登录页等独立场景 */
+  --frame-ink: #4b5563;             /* 框架上的文字 */
+  --frame-hover: #eef0f3;           /* 框架上交互悬停底 */
+  --frame-active: #e9ebee;          /* 框架上激活底（选中菜单药丸） */
+  --sheet: #ffffff;                 /* 卡纸底 */
+  --sheet-2: #f7f8fa;               /* 卡纸内次级底（表格 hover 等） */
+  --sheet-edge: #e9ebee;            /* 卡纸描边 */
+  --sheet-edge-2: #f2f3f5;          /* 卡纸内更浅分隔线 */
+
+  /* —— 墨阶文字（白底 4.5:1 起） —— */
   --ink: #1f2329;
   --ink-2: #4b5563;
-  --ink-3: #6b7280; /* 承载文字的最浅灰（白底 4.5:1） */
+  --ink-3: #6b7280;
 
-  --el-color-primary: #2563eb;
+  /* —— 动效令牌（全站唯一动效出口） —— */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);   /* 苹果减速曲线 */
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);    /* 轻微回弹（按压回位） */
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+  --skeleton-block: #e9ebee;                        /* 骨架灰块（浅色） */
+  --skeleton-sheen: rgba(255, 255, 255, 0.6);        /* 骨架扫光（浅色） */
+
+  /* —— Element Plus 映射（浅色） —— */
+  --el-color-primary: var(--brand);
   --el-color-primary-light-3: #5c85e8;
   --el-color-primary-light-5: #8dabf0;
   --el-color-primary-light-7: #bfd1f7;
   --el-color-primary-light-8: #d7e1fa;
-  --el-color-primary-light-9: #eef3fd;
-  --el-color-primary-dark-2: #1d4ed8;
+  --el-color-primary-light-9: var(--brand-weak);
+  --el-color-primary-dark-2: var(--brand-strong);
+  --el-color-success: var(--success);
+  --el-color-success-light-3: #4d9a77;
+  --el-color-success-light-5: #86bd9f;
+  --el-color-success-light-7: #b5d8c6;
+  --el-color-success-light-8: #cbe3d5;
+  --el-color-success-light-9: var(--success-weak);
+  --el-color-success-dark-2: #1a5f41;
+  --el-color-warning: var(--warning);
+  --el-color-warning-light-3: #cd7f42;
+  --el-color-warning-light-5: #dda06b;
+  --el-color-warning-light-7: #ecc09a;
+  --el-color-warning-light-8: #f2d2b5;
+  --el-color-warning-light-9: var(--warning-weak);
+  --el-color-warning-dark-2: #93450a;
+  --el-color-danger: var(--danger);
+  --el-color-danger-light-3: #d66c5e;
+  --el-color-danger-light-5: #e39a8f;
+  --el-color-danger-light-7: #f0c0b8;
+  --el-color-danger-light-8: #f6d4cd;
+  --el-color-danger-light-9: var(--danger-weak);
+  --el-color-danger-dark-2: #a02d22;
+  --el-color-error: var(--danger);
+  --el-color-error-light-3: #d66c5e;
+  --el-color-error-light-5: #e39a8f;
+  --el-color-error-light-7: #f0c0b8;
+  --el-color-error-light-8: #f6d4cd;
+  --el-color-error-light-9: var(--danger-weak);
+  --el-color-error-dark-2: #a02d22;
+  --el-color-info: var(--info);
+  --el-color-info-light-3: #949ba7;
+  --el-color-info-light-5: #adb2bb;
+  --el-color-info-light-7: #c6cad0;
+  --el-color-info-light-8: #d5d8dc;
+  --el-color-info-light-9: var(--info-weak);
+  --el-color-info-dark-2: #585e6a;
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink-2);
+  --el-text-color-secondary: var(--ink-3);
+  --el-text-color-placeholder: #9ca3af;
+  --el-text-color-disabled: #c0c4cc;
+  --el-bg-color: var(--sheet);
+  --el-bg-color-page: var(--frame);
+  --el-bg-color-overlay: var(--sheet);
+  --el-fill-color: var(--sheet-2);
+  --el-fill-color-light: var(--sheet-2);
+  --el-fill-color-lighter: #fafbfc;
+  --el-fill-color-extra-light: #fafbfc;
+  --el-fill-color-dark: var(--frame-active);
+  --el-fill-color-darker: var(--frame-hover);
+  --el-fill-color-blank: var(--sheet);
+  --el-border-color: var(--sheet-edge);
+  --el-border-color-light: var(--sheet-edge-2);
+  --el-border-color-lighter: var(--sheet-edge-2);
+  --el-border-color-extra-light: var(--sheet-edge-2);
+  --el-border-color-dark: #d8dbe0;
+  --el-border-color-darker: #d8dbe0;
+  --el-disabled-bg-color: var(--sheet-2);
+  --el-disabled-text-color: #c0c4cc;
+  --el-disabled-border-color: var(--sheet-edge);
+  --el-mask-color: rgba(31, 35, 41, 0.5);
+  --el-mask-color-extra-light: rgba(31, 35, 41, 0.3);
+  --el-box-shadow-light: 0 2px 8px rgba(31, 35, 41, 0.08);
   --el-border-radius-base: 6px;
 }
 
+/* ============================== 令牌 · 深灰蓝暗色 ============================== */
+html.dark {
+  color-scheme: dark;
+
+  /* —— 骨架（暗色） —— */
+  --skeleton-block: #262c36;
+  --skeleton-sheen: rgba(255, 255, 255, 0.07);
+
+  /* —— 品牌与语义色（暗色下整体提亮一档保对比度） —— */
+  --brand: #5b8def;
+  --brand-strong: #7ba3f3;          /* hover 提亮（暗色下方向反转） */
+  --brand-weak: #1a2332;            /* 深底弱填充 */
+  --brand-weak-ink: #8db4f8;
+  --success: #4d9a77;
+  --success-weak: #14231b;
+  --warning: #d6915a;
+  --warning-weak: #2a1f12;
+  --danger: #d66c5e;
+  --danger-weak: #2a1512;
+  --info: #8d95a2;
+  --info-weak: #1f242c;
+  --cyan: #3fb6d4;                  /* 流程流转中（暗色提亮） */
+
+  /* —— 框架与卡纸（深灰蓝：框架最深、卡纸亮一档，层次与浅色同构） —— */
+  --frame: #14171c;
+  --frame-deep: #0e1116;
+  --frame-ink: #a6aeb9;
+  --frame-hover: #1f242c;
+  --frame-active: #262c36;
+  --sheet: #1b1f26;
+  --sheet-2: #22262e;
+  --sheet-edge: #2a2f38;
+  --sheet-edge-2: #22262e;
+
+  /* —— 墨阶文字 —— */
+  --ink: #e8eaee;
+  --ink-2: #b8bfc9;
+  --ink-3: #8d95a2;
+
+  /* —— Element Plus 映射（暗色；light-N 在暗色下语义为"向暗衰减"） —— */
+  --el-color-primary: var(--brand);
+  --el-color-primary-light-3: #3d68d6;
+  --el-color-primary-light-5: #2f52b0;
+  --el-color-primary-light-7: #24408a;
+  --el-color-primary-light-8: #1d3266;
+  --el-color-primary-light-9: var(--brand-weak);
+  --el-color-primary-dark-2: var(--brand-strong);
+  --el-color-success: var(--success);
+  --el-color-success-light-3: #38725b;
+  --el-color-success-light-5: #2b5745;
+  --el-color-success-light-7: #224234;
+  --el-color-success-light-8: #1d392c;
+  --el-color-success-light-9: var(--success-weak);
+  --el-color-success-dark-2: #69b490;
+  --el-color-warning: var(--warning);
+  --el-color-warning-light-3: #a06a44;
+  --el-color-warning-light-5: #7a5033;
+  --el-color-warning-light-7: #583a27;
+  --el-color-warning-light-8: #453020;
+  --el-color-warning-light-9: var(--warning-weak);
+  --el-color-warning-dark-2: #e3ab7e;
+  --el-color-danger: var(--danger);
+  --el-color-danger-light-3: #a34e43;
+  --el-color-danger-light-5: #7d3d35;
+  --el-color-danger-light-7: #5c2f2a;
+  --el-color-danger-light-8: #492622;
+  --el-color-danger-light-9: var(--danger-weak);
+  --el-color-danger-dark-2: #e39a8f;
+  --el-color-error: var(--danger);
+  --el-color-error-light-3: #a34e43;
+  --el-color-error-light-5: #7d3d35;
+  --el-color-error-light-7: #5c2f2a;
+  --el-color-error-light-8: #492622;
+  --el-color-error-light-9: var(--danger-weak);
+  --el-color-error-dark-2: #e39a8f;
+  --el-color-info: var(--info);
+  --el-color-info-light-3: #6a7180;
+  --el-color-info-light-5: #565d6b;
+  --el-color-info-light-7: #454b57;
+  --el-color-info-light-8: #3a404b;
+  --el-color-info-light-9: var(--info-weak);
+  --el-color-info-dark-2: #a6aeb9;
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: #c4cad3;
+  --el-text-color-secondary: var(--ink-3);
+  --el-text-color-placeholder: #5d6673;
+  --el-text-color-disabled: #4a515c;
+  --el-bg-color: var(--sheet);
+  --el-bg-color-page: var(--frame);
+  --el-bg-color-overlay: #22262e;
+  --el-fill-color: var(--sheet-2);
+  --el-fill-color-light: #1f242c;
+  --el-fill-color-lighter: #1b1f26;
+  --el-fill-color-extra-light: #1b1f26;
+  --el-fill-color-dark: #2a2f38;
+  --el-fill-color-darker: #333843;
+  --el-fill-color-blank: var(--sheet);
+  --el-border-color: var(--sheet-edge);
+  --el-border-color-light: var(--sheet-edge-2);
+  --el-border-color-lighter: #242932;
+  --el-border-color-extra-light: #242932;
+  --el-border-color-dark: #333843;
+  --el-border-color-darker: #333843;
+  --el-disabled-bg-color: #1f242c;
+  --el-disabled-text-color: #4a515c;
+  --el-disabled-border-color: #2a2f38;
+  --el-mask-color: rgba(0, 0, 0, 0.65);
+  --el-mask-color-extra-light: rgba(0, 0, 0, 0.4);
+  --el-box-shadow-light: 0 2px 8px rgba(0, 0, 0, 0.36);
+}
+
+/* ============================== 基础层 ============================== */
 html,
 body,
 #app {
@@ -38,48 +249,103 @@ body {
   background: var(--frame);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  transition: background-color var(--dur-base) var(--ease-out-quint),
+    color var(--dur-base) var(--ease-out-quint);
 }
 
+/* 主题切换瞬间：View Transitions 全屏柔和交叉淡入（渐进增强，无 API 则直接切换） */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-out-quint);
+}
+::view-transition-old(root) {
+  animation-name: theme-fade-out;
+}
+::view-transition-new(root) {
+  animation-name: theme-fade-in;
+}
+@keyframes theme-fade-out {
+  to { opacity: 0; }
+}
+@keyframes theme-fade-in {
+  from { opacity: 0; }
+}
+
+/* 尊重系统减弱动态偏好：全站动效退化为瞬时 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================== 组件层 · 全局统一 ============================== */
 /* 卡片：1px 边框代替阴影，圆角随内页 16 递减为 12 */
 .el-card {
   border: 1px solid var(--sheet-edge);
   border-radius: 12px;
   box-shadow: none;
+  background: var(--sheet);
+  --el-card-bg-color: var(--sheet);
+  transition: border-color var(--dur-base) var(--ease-out-quint);
 }
 
 .el-card__header {
   font-weight: 600;
   font-size: 15px;
   color: var(--ink);
-  border-bottom: 1px solid #f2f3f5;
+  border-bottom: 1px solid var(--sheet-edge-2);
 }
 
-/* 表格：无表头色带、无斑马纹；灰色小写表头；悬停为中性灰 */
+/* 表格：无表头色带、无斑马纹；灰色小写表头；悬停为中性灰；数字右对齐 + 等宽数字 */
 .el-table {
-  --el-table-header-bg-color: #ffffff;
+  --el-table-header-bg-color: var(--sheet);
   --el-table-header-text-color: var(--ink-3);
-  --el-table-row-hover-bg-color: #f7f8fa;
-  --el-table-border-color: #f2f3f5;
+  --el-table-row-hover-bg-color: var(--sheet-2);
+  --el-table-border-color: var(--sheet-edge-2);
+  --el-table-tr-bg-color: var(--sheet);
+  --el-table-bg-color: var(--sheet);
+  --el-table-fixed-box-shadow: var(--el-box-shadow-light);
   font-variant-numeric: tabular-nums;
 }
 
 .el-table th.el-table__cell {
   font-weight: 400;
   font-size: 12px;
-  background: #ffffff;
+  background: var(--sheet);
 }
 
 .el-table .el-table__cell {
   font-variant-numeric: tabular-nums;
 }
 
+/* 按钮：全站统一三用法 —— 表格行内 plain 小号 / 表单主操作 primary / 次要 default。
+ * 禁止页面级自定义按钮颜色与尺寸；按压反馈统一 0.98 缩放快回弹。 */
+.el-button {
+  font-weight: 500;
+  transition: color var(--dur-fast) var(--ease-out-quint),
+    border-color var(--dur-fast) var(--ease-out-quint),
+    background-color var(--dur-fast) var(--ease-out-quint),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.el-button:not(.is-disabled):active {
+  transform: scale(0.98);
+}
+
+.el-button.is-link,
+.el-button--text {
+  transform: none;
+}
+
 /* 弹窗圆角 */
 .el-dialog {
   border-radius: 12px;
-}
-
-.el-button {
-  font-weight: 500;
 }
 
 /* 标签：一律小号浅底深字 */
@@ -94,4 +360,112 @@ body {
 
 .el-pagination.is-background .el-pager li.is-active {
   background: var(--ink);
+  color: var(--sheet);
+}
+
+/* 输入与选择器：描边统一走卡纸描边 */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  transition: box-shadow var(--dur-fast) var(--ease-out-quint);
+}
+
+/* 菜单弹层（折叠侧栏的弹出子菜单）跟随卡纸色 */
+.el-menu--popup-container {
+  --el-menu-bg-color: var(--sheet);
+  --el-menu-text-color: var(--ink-2);
+  --el-menu-hover-bg-color: var(--sheet-2);
+  --el-menu-active-color: var(--ink);
+}
+
+/* ============================== 动效 · 骨架与图片渐显 ============================== */
+
+/* 骨架屏：按真实内容的样子摆 .sk 灰色占位块，容器 .skeleton 上盖一层半透明光，
+ * 从左往右匀速平移扫过、一直重复；只动位移（transform，走 GPU 合成层）。
+ * 扫一次 1500ms。 */
+.sk {
+  background: var(--skeleton-block);
+  border-radius: 4px;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--skeleton-sheen), transparent);
+  transform: translateX(-100%);
+  animation: sweep 1500ms linear infinite;
+  pointer-events: none;
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* 图片模糊渐显：从模糊加透明开始，模糊程度和透明度一起回到正常，700ms */
+.img-in {
+  opacity: 0.6;
+  filter: blur(6px);
+  transition: opacity 700ms var(--ease-out-quint), filter 700ms var(--ease-out-quint);
+}
+
+.img-in.img-loaded {
+  opacity: 1;
+  filter: none;
+}
+
+/* ============================== 动效 · 页面切换 ============================== *//* 路由切换：fade + 4px 上移（App.vue 的 <transition name="page"> 驱动） */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity var(--dur-base) var(--ease-out-quint),
+    transform var(--dur-base) var(--ease-out-quint);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.page-leave-to {
+  opacity: 0;
+}
+
+/* 页面级进场：卡片序列轻微上浮（首屏一次性，data-v 驱动由各页配合） */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 滚动条：细中性灰，暗色自动加深 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sheet-edge) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--sheet-edge);
+  border-radius: 4px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
 }

@@ -1,5 +1,6 @@
 <template>
   <view class="page">
+    <theme-fab />
     <view class="card">
       <view class="form-item">
         <view class="form-label">学号</view>
@@ -57,6 +58,7 @@
 import { reactive, ref } from 'vue'
 import { sendEmailCode, register } from '../../api/auth'
 import CaptchaPopup from '../../components/captcha-popup.vue'
+import ThemeFab from '../../components/theme-fab.vue'
 
 const form = reactive({
   studentNo: '',
@@ -161,16 +163,16 @@ async function onCaptchaSuccess(captchaId) {
   height: 36rpx;
   margin-top: 2rpx;
   border-radius: 50%;
-  border: 2rpx solid #c7d2fe;
-  background: #f8faff;
+  border: 2rpx solid var(--brand-weak-ink);
+  background: var(--brand-weak);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .agree-check.checked {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: var(--brand);
+  border-color: var(--brand);
 }
 
 .check-dot {
@@ -184,11 +186,11 @@ async function onCaptchaSuccess(captchaId) {
   flex: 1;
   font-size: 24rpx;
   line-height: 1.7;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .agree-link {
-  color: #1d4ed8;
+  color: var(--brand-strong);
 }
 
 .code-row {
@@ -207,7 +209,7 @@ async function onCaptchaSuccess(captchaId) {
   height: 72rpx;
   line-height: 72rpx;
   border-radius: 14rpx;
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
   font-size: 24rpx;
 }

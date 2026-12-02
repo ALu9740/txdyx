@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card shadow="never" class="search-card">
       <el-form inline @submit.prevent>
         <el-form-item label="标题">
@@ -130,11 +132,13 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存草稿</el-button>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getNoticeDetail,
@@ -355,23 +359,23 @@ async function handleTopChange(row) {
 
 /* 类型标签配色：与 C 端公告页一致 */
 .type-tag.t1 {
-  color: #2563eb;
-  background: #e8f0fe;
+  color: var(--brand);
+  background: var(--brand-weak);
 }
 
 .type-tag.t2 {
-  color: #16a34a;
-  background: #e8f7ee;
+  color: var(--success);
+  background: var(--success-weak);
 }
 
 .type-tag.t3 {
-  color: #ea580c;
-  background: #fdeede;
+  color: var(--warning);
+  background: var(--warning-weak);
 }
 
 .type-tag.t0 {
-  color: #6b7280;
-  background: #f3f4f6;
+  color: var(--info);
+  background: var(--info-weak);
 }
 
 .editor-wrap {

@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card shadow="never" class="search-card">
       <el-form inline @submit.prevent>
         <el-form-item label="关键词">
@@ -79,6 +81,7 @@
         @size-change="handleSizeChange"
       />
     </el-card>
+    </template>
   </div>
 </template>
 
@@ -86,6 +89,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { pageWalletTransactions } from '../../api/wallet'
 import { ElMessage } from 'element-plus'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 
 const TYPE_TEXT = {
   RECHARGE: '充值',
@@ -216,7 +220,7 @@ function formatTime(value) {
 
 /* 金钱的安静极性：收入带 + 号用绿，普通支出一律墨色（红只留给失败状态） */
 .amount-in {
-  color: #247b50;
+  color: var(--success);
   font-weight: 600;
 }
 

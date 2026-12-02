@@ -29,7 +29,9 @@
             <el-breadcrumb-item>{{ $route.meta.title || '' }}</el-breadcrumb-item>
           </el-breadcrumb>
         </div>
-        <el-dropdown @command="handleCommand">
+        <div class="header-right">
+          <theme-switch class="header-theme" />
+          <el-dropdown @command="handleCommand">
           <span class="user-info">
             <span class="user-avatar">{{ avatarChar }}</span>
             {{ auth.nickname || '未登录' }}
@@ -41,6 +43,7 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
+        </div>
       </el-header>
       <el-main class="main">
         <div class="sheet">
@@ -60,6 +63,7 @@ import logoUrl from '../assets/logo.jpg'
 import { logout } from '../api/auth'
 import { useAuthStore } from '../stores/auth'
 import SideMenuItem from '../components/SideMenuItem.vue'
+import ThemeSwitch from '../components/ThemeSwitch.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -143,6 +147,7 @@ async function handleCommand(command) {
 }
 
 .side-menu {
+  background: transparent;
   border-right: none;
   padding: 12px;
   overflow-y: auto;
@@ -167,12 +172,12 @@ async function handleCommand(command) {
 
 .side-menu :deep(.el-menu-item:hover),
 .side-menu :deep(.el-sub-menu__title:hover) {
-  background: #eef0f3;
+  background: var(--frame-hover);
 }
 
 .side-menu :deep(.el-menu-item.is-active),
 .side-menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
-  background: #e9ebee;
+  background: var(--frame-active);
   color: var(--ink);
 }
 
@@ -191,6 +196,13 @@ async function handleCommand(command) {
   gap: 4px;
 }
 
+/* 顶栏右侧：主题切换器 + 用户菜单 */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 /* 折叠开关：安静的中性图标按钮 */
 .fold-btn {
   font-size: 18px;
@@ -202,7 +214,7 @@ async function handleCommand(command) {
 
 .fold-btn:hover {
   color: var(--ink);
-  background: #eef0f3;
+  background: var(--frame-hover);
 }
 
 .user-info {
@@ -218,7 +230,7 @@ async function handleCommand(command) {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #e9ebee;
+  background: var(--frame-active);
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 600;

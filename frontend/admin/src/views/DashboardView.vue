@@ -1,5 +1,11 @@
 <template>
   <div class="dashboard">
+    <!-- 加载中：自摆骨架（6 指标卡 + 3 图表大块），dash 统计返回前占位 -->
+    <div v-if="!dashLoaded" class="dash-skeleton skeleton">
+      <div class="sk sk-stat" v-for="i in 6" :key="i" />
+      <div class="sk sk-chart" v-for="i in 3" :key="i" />
+    </div>
+    <template v-else>
     <!-- 标题行：问候 + 日期（h1），右侧时钟 -->
     <div class="page-head">
       <div class="page-head-left">
@@ -93,19 +99,23 @@
         <div class="ask-sql">SQL：{{ answer.sql }}</div>
       </div>
     </el-card>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import { useAuthStore } from '../stores/auth'
 import { adminOrderStats, adminDashboardStats } from '../api/order'
 import { aiDataQuery } from '../api/ai'
+import { useTheme } from '../composables/useTheme'
 
 const auth = useAuthStore()
+const { effectiveDark } = useTheme()
 const stats = ref({})
 const dash = ref(null)
+const dashLoaded = ref(false)
 const emptyTip = '暂无数据'
 
 /* ---------- 智能问数 ---------- */
@@ -138,8 +148,8 @@ async function ask() {
   }
 }
 
-/* ---------- 语义色板：同一信息全站同色（指标卡 / 趋势图 / 状态分布图共用同一常量） ----------
- * 全部取白底 ≥4.5:1 的文字安全值，图表标记与文字共用：
+/* ---------- 语义色板：同一信息全站同色（指标卡 / 趋势图 / 状态分布图共用同一来源） ----------
+ * 色值从设计令牌实时读取（getComputedStyle），暗色主题下自动提亮一档：
  * 蓝 = 量级统计（新增订单、驿站单量）
  * 深绿 = 正向结果（完成订单、成交额、骑手完成量）
  * 琥珀 = 需要用户行动的待办（待支付）
@@ -147,25 +157,36 @@ async function ask() {
  * 青 = 流程流转中（已接单 / 配送中）
  * 灰 = 终止态或无数据（已取消、空值）
  */
-const COLOR = {
-  created: '#2563eb',
-  completed: '#247b50',
-  amount: '#047857',
-  pendingPay: '#b45309',
-  pendingAccept: '#1d4ed8',
-  processing: '#0e7490',
-  neutral: '#6b7280'
+function token(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+}
+
+function palette() {
+  return {
+    created: token('--brand'),
+    completed: token('--success'),
+    amount: token('--success'),
+    pendingPay: token('--warning'),
+    pendingAccept: token('--brand-strong'),
+    processing: token('--cyan'),
+    neutral: token('--ink-3'),
+    axis: token('--sheet-edge-2'),
+    label: token('--ink-2')
+  }
 }
 
 // 订单状态色：与指标卡同状态严格同色，状态分布环图直接引用
-const STATUS_COLORS = {
-  0: COLOR.pendingPay,
-  1: '#3b82f6',
-  2: '#0891b2',
-  3: '#0891b2',
-  4: '#059669',
-  5: COLOR.completed,
-  6: COLOR.neutral
+function statusColors() {
+  const p = palette()
+  return {
+    0: p.pendingPay,
+    1: p.created,
+    2: p.processing,
+    3: p.processing,
+    4: p.completed,
+    5: p.completed,
+    6: p.neutral
+  }
 }
 
 /* ---------- 实时时钟 ---------- */
@@ -195,38 +216,43 @@ const greeting = computed(() => {
   return '晚上好'
 })
 
-const statCards = computed(() => [
+const statCards = computed(() => {
+  // 显式依赖主题：切换暗色时色板随令牌刷新（palette 读 CSS 变量本身无响应性）
+  effectiveDark.value
+  const p = palette()
+  return [
   {
     label: '今日新增订单',
     value: num(stats.value.todayOrders),
-    color: colorOf(stats.value.todayOrders, COLOR.created)
+    color: colorOf(stats.value.todayOrders, p.created)
   },
   {
     label: '今日完成',
     value: num(stats.value.todayCompleted),
-    color: colorOf(stats.value.todayCompleted, COLOR.completed)
+    color: colorOf(stats.value.todayCompleted, p.completed)
   },
   {
     label: '今日成交额',
     value: stats.value.todayAmount == null ? '-' : '¥' + Number(stats.value.todayAmount).toFixed(2),
-    color: colorOf(stats.value.todayAmount, COLOR.amount)
+    color: colorOf(stats.value.todayAmount, p.amount)
   },
   {
     label: '待支付',
     value: num(stats.value.pendingPay),
-    color: colorOf(stats.value.pendingPay, COLOR.pendingPay)
+    color: colorOf(stats.value.pendingPay, p.pendingPay)
   },
   {
     label: '待接单',
     value: num(stats.value.pendingAccept),
-    color: colorOf(stats.value.pendingAccept, COLOR.pendingAccept)
+    color: colorOf(stats.value.pendingAccept, p.pendingAccept)
   },
   {
     label: '进行中',
     value: num(stats.value.processing),
-    color: colorOf(stats.value.processing, COLOR.processing)
+    color: colorOf(stats.value.processing, p.processing)
   }
-])
+  ]
+})
 
 function num(v) {
   return v === null || v === undefined ? '-' : Number(v)
@@ -234,7 +260,7 @@ function num(v) {
 
 // 无数据时数字转灰，颜色本身也在传达"有无数据"
 function colorOf(v, color) {
-  return v === null || v === undefined ? COLOR.neutral : color
+  return v === null || v === undefined ? token('--ink-3') : color
 }
 
 /* ---------- 图表 ---------- */
@@ -244,14 +270,24 @@ const stationEl = ref(null)
 const riderEl = ref(null)
 const chartInstances = []
 
+// hex → rgba：面积填充用色板色 + 透明度，暗色下随令牌自动适配
+function rgba(hex, a) {
+  const v = hex.replace('#', '')
+  const n = parseInt(v.length === 3 ? v.replace(/(.)/g, '$1$1') : v, 16)
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
+}
+
 function mountChart(el, option) {
   if (!el) return
   const chart = echarts.init(el)
   chart.setOption(option)
+  // init 时容器尺寸未稳定会得到 0 尺寸画布，立即校准一次
+  chart.resize()
   chartInstances.push(chart)
 }
 
 function renderTrend() {
+  const p = palette()
   const trend = dash.value?.trend || []
   const dates = trend.map((t) => t.date)
   mountChart(trendEl.value, {
@@ -268,16 +304,21 @@ function renderTrend() {
         })
         return [
           `<b>${params[0].axisValue}</b>`,
-          `<span style="color:${COLOR.created}">●</span> 新增订单：${byAxis.created} 单`,
-          `<span style="color:${COLOR.completed}">●</span> 完成订单：${byAxis.completed} 单`,
-          `<span style="color:${COLOR.amount}">●</span> 完成成交额：¥${Number(byAxis.amount || 0).toFixed(2)}`
+          `<span style="color:${p.created}">●</span> 新增订单：${byAxis.created} 单`,
+          `<span style="color:${p.completed}">●</span> 完成订单：${byAxis.completed} 单`,
+          `<span style="color:${p.amount}">●</span> 完成成交额：¥${Number(byAxis.amount || 0).toFixed(2)}`
         ].join('<br/>')
       }
     },
-    legend: { data: ['新增订单', '完成订单'], top: 0 },
+    legend: { data: ['新增订单', '完成订单'], top: 0, textStyle: { color: p.label } },
     grid: { left: 40, right: 24, top: 36, bottom: 28 },
-    xAxis: { type: 'category', data: dates, boundaryGap: false },
-    yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#ececec' } } },
+    xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { color: p.label } },
+    yAxis: {
+      type: 'value',
+      minInterval: 1,
+      axisLabel: { color: p.label },
+      splitLine: { lineStyle: { color: p.axis } }
+    },
     series: [
       {
         name: '新增订单',
@@ -285,9 +326,9 @@ function renderTrend() {
         smooth: false,
         showSymbol: false,
         data: trend.map((t) => t.created),
-        itemStyle: { color: COLOR.created },
-        lineStyle: { width: 2, color: COLOR.created },
-        areaStyle: { color: 'rgba(37, 99, 235, 0.08)' }
+        itemStyle: { color: p.created },
+        lineStyle: { width: 2, color: p.created },
+        areaStyle: { color: rgba(p.created, 0.08) }
       },
       {
         name: '完成订单',
@@ -295,20 +336,21 @@ function renderTrend() {
         smooth: false,
         showSymbol: false,
         data: trend.map((t) => t.completed),
-        itemStyle: { color: COLOR.completed },
-        lineStyle: { width: 2, color: COLOR.completed },
-        areaStyle: { color: 'rgba(36, 123, 80, 0.08)' }
+        itemStyle: { color: p.completed },
+        lineStyle: { width: 2, color: p.completed },
+        areaStyle: { color: rgba(p.completed, 0.08) }
       }
     ]
   })
 }
 
 function renderStatus() {
+  const colors = statusColors()
   const dist = dash.value?.statusDistribution || []
   const data = dist.map((d) => ({
     name: d.statusName,
     value: d.count,
-    itemStyle: { color: STATUS_COLORS[d.status] ?? COLOR.neutral }
+    itemStyle: { color: colors[d.status] ?? token('--ink-3') }
   }))
   mountChart(statusEl.value, {
     tooltip: { trigger: 'item', formatter: '{b}：{c} 单（{d}%）' },
@@ -319,6 +361,7 @@ function renderStatus() {
       top: 'center',
       itemWidth: 12,
       itemHeight: 12,
+      textStyle: { color: token('--ink-2') },
       formatter: (name) => {
         const hit = data.find((d) => d.name === name)
         return `${name} ${hit ? hit.value : 0}`
@@ -338,6 +381,7 @@ function renderStatus() {
 }
 
 function renderBar(el, rows, nameKey, color) {
+  const p = palette()
   const names = rows.map((r) => r[nameKey] || '-')
   const values = rows.map((r) => r.count)
   mountChart(el, {
@@ -346,28 +390,42 @@ function renderBar(el, rows, nameKey, color) {
     xAxis: {
       type: 'category',
       data: names,
-      axisLabel: { interval: 0, width: 90, overflow: 'truncate' }
+      axisLabel: { interval: 0, width: 90, overflow: 'truncate', color: p.label }
     },
-    yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#ececec' } } },
+    yAxis: {
+      type: 'value',
+      minInterval: 1,
+      axisLabel: { color: p.label },
+      splitLine: { lineStyle: { color: p.axis } }
+    },
     series: [
       {
         type: 'bar',
         barWidth: '42%',
         data: values,
         itemStyle: { borderRadius: 0, color },
-        label: { show: true, position: 'top', color: '#4b5563' }
+        label: { show: true, position: 'top', color: p.label }
       }
     ]
   })
 }
 
 function renderCharts() {
+  const p = palette()
   renderTrend()
   renderStatus()
   // 驿站柱 = 蓝（量级对比）；骑手柱 = 深绿（完成语义，与趋势图完成线同色）
-  renderBar(stationEl.value, dash.value?.stationRank || [], 'stationName', COLOR.created)
-  renderBar(riderEl.value, dash.value?.riderRank || [], 'nickname', COLOR.completed)
+  renderBar(stationEl.value, dash.value?.stationRank || [], 'stationName', p.created)
+  renderBar(riderEl.value, dash.value?.riderRank || [], 'nickname', p.completed)
 }
+
+/* 主题切换时：图表重新渲染（色板/轴线/图例文字全部随令牌刷新） */
+watch(effectiveDark, () => {
+  if (!dash.value) return
+  chartInstances.forEach((c) => c.dispose())
+  chartInstances.length = 0
+  nextTick(() => renderCharts())
+})
 
 function resizeAll() {
   chartInstances.forEach((c) => c.resize())
@@ -387,11 +445,16 @@ onMounted(() => {
   adminDashboardStats()
     .then((data) => {
       dash.value = data || null
-      nextTick(() => {
-        if (dash.value) renderCharts()
-      })
     })
-    .catch(() => {})
+    .catch(() => {
+      dash.value = null
+    })
+    .finally(() => {
+      dashLoaded.value = true
+      // 图表渲染严格后置于骨架切回真实 DOM 之后（双跳：patch 完成且过渡首帧后，
+      // 容器尺寸稳定），修复离开看板再返回时图表容器仍处骨架分支导致 init 落空的竞态
+      nextTick(() => nextTick(() => { if (dash.value) renderCharts() }))
+    })
 })
 
 onBeforeUnmount(() => {
@@ -455,7 +518,7 @@ onBeforeUnmount(() => {
 
 .stat-cell {
   padding: 2px 20px;
-  border-left: 1px solid #f2f3f5;
+  border-left: 1px solid var(--sheet-edge-2);
   min-width: 0;
 }
 
@@ -481,6 +544,24 @@ onBeforeUnmount(() => {
 
 .mt16 {
   margin-top: 16px;
+}
+
+/* 加载骨架：指标带 6 列 + 图表整行大块，外层 .skeleton 提供扫光 */
+.dash-skeleton {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 16px;
+}
+
+.sk-stat {
+  height: 80px;
+  border-radius: 12px;
+}
+
+.sk-chart {
+  grid-column: 1 / -1;
+  height: 300px;
+  border-radius: 12px;
 }
 
 /* 智能问数 */
@@ -552,6 +633,10 @@ onBeforeUnmount(() => {
   .stat-cell {
     border-left: none;
     padding: 0 16px;
+  }
+
+  .dash-skeleton {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .clock-time {

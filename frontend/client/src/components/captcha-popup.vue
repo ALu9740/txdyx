@@ -137,7 +137,7 @@ function close() {
 .captcha-mask {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.5);
+  background: var(--mask);
   z-index: 999;
   display: flex;
   align-items: center;
@@ -146,7 +146,7 @@ function close() {
 
 .captcha-panel {
   width: 640rpx;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 24rpx;
   padding: 32rpx;
   box-sizing: border-box;
@@ -162,20 +162,20 @@ function close() {
 .captcha-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .captcha-close {
   font-size: 40rpx;
   line-height: 1;
-  color: #6b7280;
+  color: var(--text-2);
   padding: 4rpx 12rpx;
 }
 
 .captcha-subtitle {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 24rpx;
 }
 
@@ -184,7 +184,7 @@ function close() {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 26rpx;
 }
 
@@ -192,7 +192,7 @@ function close() {
   width: 100%;
   border-radius: 12rpx;
   margin-bottom: 16rpx;
-  background: #f3f4f6;
+  background: var(--divider);
 }
 
 .bg-wrap {
@@ -200,7 +200,7 @@ function close() {
   width: 100%;
   overflow: hidden;
   border-radius: 12rpx;
-  background: #f3f4f6;
+  background: var(--divider);
 }
 
 .bg-img {
@@ -213,7 +213,7 @@ function close() {
   width: 44rpx;
   height: 44rpx;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--brand);
   border: 2rpx solid #ffffff;
   color: #ffffff;
   font-size: 24rpx;
@@ -237,15 +237,15 @@ function close() {
   text-align: center;
   border-radius: 16rpx;
   font-size: 28rpx;
-  border: 2rpx solid #e5e7eb;
-  color: #4b5563;
-  background: #ffffff;
+  border: 2rpx solid var(--card-edge);
+  color: var(--text-2);
+  background: var(--card);
 }
 
 .captcha-btn.primary {
-  background: #2563eb;
+  background: var(--brand);
   color: #ffffff;
-  border-color: #2563eb;
+  border-color: var(--brand);
 }
 
 .captcha-btn.disabled {

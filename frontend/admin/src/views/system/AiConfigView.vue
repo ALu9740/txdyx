@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card shadow="never" class="search-card">
       <el-form inline @submit.prevent>
         <el-form-item label="关键词">
@@ -109,11 +111,13 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   aiConfigPage,
@@ -303,7 +307,7 @@ async function handleStatusChange(row) {
 }
 
 .key-empty {
-  color: #b45309;
+  color: var(--warning);
   font-size: 13px;
 }
 

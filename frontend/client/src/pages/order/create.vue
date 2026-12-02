@@ -603,25 +603,25 @@ async function submit() {
   margin: 20rpx 24rpx 0;
   padding: 24rpx 28rpx;
   border-radius: 24rpx;
-  background: #e8f0fe;
+  background: var(--brand-weak);
 }
 
 .ai-entry-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1d4ed8;
+  color: var(--brand-weak-ink);
 }
 
 .ai-entry-desc {
   margin-top: 6rpx;
   font-size: 24rpx;
-  color: #4b5563;
+  color: var(--text-2);
 }
 
 .ai-entry-action {
   padding: 12rpx 28rpx;
   border-radius: 999rpx;
-  background: #1d4ed8;
+  background: var(--brand-strong);
   color: #ffffff;
   font-size: 26rpx;
   font-weight: 500;
@@ -631,7 +631,7 @@ async function submit() {
 .assist-mask {
   position: fixed;
   inset: 0;
-  background: rgba(17, 24, 39, 0.45);
+  background: var(--mask);
   z-index: 999;
   display: flex;
   align-items: flex-end;
@@ -639,7 +639,7 @@ async function submit() {
 
 .assist-sheet {
   width: 100%;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 40rpx 40rpx 0 0;
   padding: 20rpx 32rpx calc(40rpx + env(safe-area-inset-bottom));
   box-shadow: 0 -8rpx 40rpx rgba(17, 24, 39, 0.12);
@@ -650,20 +650,20 @@ async function submit() {
   width: 72rpx;
   height: 8rpx;
   border-radius: 4rpx;
-  background: #e5e7eb;
+  background: var(--card-edge);
   margin: 0 auto 24rpx;
 }
 
 .assist-title {
   font-size: 34rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .assist-desc {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .assist-input {
@@ -671,11 +671,11 @@ async function submit() {
   height: 180rpx;
   margin-top: 24rpx;
   padding: 20rpx 24rpx;
-  border: 2rpx solid #e5e7eb;
+  border: 2rpx solid var(--card-edge);
   border-radius: 20rpx;
   font-size: 28rpx;
-  color: #1f2937;
-  background: #f9fafb;
+  color: var(--text-1);
+  background: var(--divider);
   box-sizing: border-box;
 }
 
@@ -689,8 +689,8 @@ async function submit() {
 .assist-example {
   padding: 16rpx 22rpx;
   border-radius: 16rpx;
-  background: #f5f6fa;
-  color: #4b5563;
+  background: var(--bg);
+  color: var(--text-2);
   font-size: 24rpx;
   overflow: hidden;
   white-space: nowrap;
@@ -702,14 +702,14 @@ async function submit() {
 }
 
 .assist-btn.disabled {
-  background: #b6bcc8;
+  background: var(--text-4);
   pointer-events: none;
 }
 
 .section-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   margin-bottom: 8rpx;
 }
 
@@ -723,34 +723,34 @@ async function submit() {
 
 .form-label {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 12rpx;
 }
 
 .input {
   height: 80rpx;
-  border: 2rpx solid #e5e7eb;
+  border: 2rpx solid var(--card-edge);
   border-radius: 14rpx;
   padding: 0 24rpx;
   font-size: 28rpx;
-  color: #1f2937;
-  background: #ffffff;
+  color: var(--text-1);
+  background: var(--card);
   box-sizing: border-box;
 }
 
 .placeholder {
-  color: #c0c4cc;
+  color: var(--text-4);
 }
 
 .picker-value {
   height: 80rpx;
   line-height: 80rpx;
   padding: 0 24rpx;
-  border: 2rpx solid #e5e7eb;
+  border: 2rpx solid var(--card-edge);
   border-radius: 14rpx;
   font-size: 28rpx;
-  color: #c0c4cc;
-  background: #ffffff;
+  color: var(--text-4);
+  background: var(--card);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -758,8 +758,8 @@ async function submit() {
 }
 
 .picker-value.filled {
-  border-color: #2563eb;
-  color: #1f2937;
+  border-color: var(--brand);
+  color: var(--text-1);
 }
 
 .dorm-grid {
@@ -777,19 +777,19 @@ async function submit() {
   flex: 1;
   height: 76rpx;
   border-radius: 14rpx;
-  border: 2rpx solid #e5e7eb;
-  color: #4b5563;
+  border: 2rpx solid var(--card-edge);
+  color: var(--text-2);
   font-size: 28rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  background: var(--card);
 }
 
 .mode-chip.active {
-  border-color: #2563eb;
-  color: #2563eb;
-  background: rgba(37, 99, 235, 0.08);
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-weak);
   font-weight: 500;
 }
 
@@ -797,8 +797,8 @@ async function submit() {
   margin-top: 16rpx;
   padding: 16rpx 20rpx;
   border-radius: 14rpx;
-  background: rgba(37, 99, 235, 0.06);
-  color: #2563eb;
+  background: var(--brand-weak);
+  color: var(--brand);
   font-size: 24rpx;
 }
 
@@ -815,27 +815,27 @@ async function submit() {
   flex: 1;
   height: 64rpx;
   border-radius: 12rpx;
-  border: 2rpx solid #e5e7eb;
-  color: #4b5563;
+  border: 2rpx solid var(--card-edge);
+  color: var(--text-2);
   font-size: 24rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  background: var(--card);
   box-sizing: border-box;
 }
 
 .day-chip.active {
-  border-color: #c7dbfb;
-  color: #1d4ed8;
-  background: #e8f0fe;
+  border-color: var(--brand-weak);
+  color: var(--brand-weak-ink);
+  background: var(--brand-weak);
   font-weight: 500;
 }
 
 .day-chip.disabled {
-  color: #c0c4cc;
-  background: #f5f6fa;
-  border-color: #f0f1f5;
+  color: var(--text-4);
+  background: var(--bg);
+  border-color: var(--divider);
 }
 
 .reserve-panel picker {
@@ -845,8 +845,8 @@ async function submit() {
 
 .dorm-tip {
   font-size: 24rpx;
-  color: #1d4ed8;
-  background: #e8f0fe;
+  color: var(--brand-weak-ink);
+  background: var(--brand-weak);
   border-radius: 12rpx;
   padding: 12rpx 18rpx;
   margin-bottom: 12rpx;
@@ -856,11 +856,11 @@ async function submit() {
   height: 76rpx;
   line-height: 76rpx;
   padding: 0 20rpx;
-  border: 2rpx solid #e5e7eb;
+  border: 2rpx solid var(--card-edge);
   border-radius: 14rpx;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 26rpx;
-  background: #ffffff;
+  background: var(--card);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -868,8 +868,8 @@ async function submit() {
 }
 
 .dorm-picker.filled {
-  border-color: #2563eb;
-  color: #1f2937;
+  border-color: var(--brand);
+  color: var(--text-1);
 }
 
 .quick-row {
@@ -882,8 +882,8 @@ async function submit() {
   flex: 1;
   height: 64rpx;
   border-radius: 12rpx;
-  background: #f5f6fa;
-  color: #4b5563;
+  background: var(--bg);
+  color: var(--text-2);
   font-size: 26rpx;
   display: flex;
   align-items: center;
@@ -892,16 +892,16 @@ async function submit() {
 }
 
 .quick-chip.active {
-  background: #e8f0fe;
-  color: #1d4ed8;
-  border-color: #c7dbfb;
+  background: var(--brand-weak);
+  color: var(--brand-weak-ink);
+  border-color: var(--brand-weak);
   font-weight: 500;
 }
 
 .amount-input-row {
   display: flex;
   align-items: center;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--card-edge);
   border-radius: 12rpx;
   padding: 0 24rpx;
   margin-top: 24rpx;
@@ -911,7 +911,7 @@ async function submit() {
 .yuan {
   font-size: 34rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   margin-right: 16rpx;
 }
 
@@ -920,31 +920,31 @@ async function submit() {
   height: 100%;
   font-size: 34rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .amount-placeholder {
-  color: #c0c4cc;
+  color: var(--text-4);
   font-weight: 400;
 }
 
 .field-tip {
   font-size: 24rpx;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 14rpx;
 }
 
 .field-tip.error {
-  color: #c0392b;
+  color: var(--bad);
 }
 
 .field-tip.warn {
-  color: #b45309;
+  color: var(--warn);
   margin-top: 12rpx;
 }
 
 .input-error {
-  border-color: #c0392b;
+  border-color: var(--bad);
 }
 
 .submit-btn {
@@ -952,7 +952,7 @@ async function submit() {
 }
 
 .submit-btn.invalid {
-  background: #b6bcc8;
+  background: var(--text-4);
   color: #ffffff;
 }
 

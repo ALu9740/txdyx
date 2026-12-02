@@ -13,6 +13,24 @@
       scroll-with-animation
     >
       <view class="chat-list">
+        <!-- 首屏骨架：会话头卡 + 左右交替气泡对换灰块 -->
+        <view v-if="!historyLoaded" class="chat-skeleton skeleton">
+          <view class="sk sk-chat-head"></view>
+          <view class="msg-row">
+            <view class="sk sk-bubble-l"></view>
+          </view>
+          <view class="msg-row mine">
+            <view class="sk sk-bubble-r"></view>
+          </view>
+          <view class="msg-row">
+            <view class="sk sk-bubble-l"></view>
+          </view>
+          <view class="msg-row mine">
+            <view class="sk sk-bubble-r"></view>
+          </view>
+        </view>
+
+        <template v-else>
         <view v-if="!messages.length" class="chat-welcome">
           <view class="welcome-title">你好，我是智能客服小A</view>
           <view class="welcome-desc">发单、赏金、骑手、钱包等问题都可以问我</view>
@@ -50,11 +68,18 @@
             </view>
           </view>
         </view>
+        </template>
         <view id="msg-bottom" class="anchor"></view>
       </view>
     </scroll-view>
 
-    <view class="input-bar">
+    <!-- 底部输入条骨架：转人工按钮/输入框/发送按钮位换灰块 -->
+    <view v-if="!historyLoaded" class="input-bar skeleton">
+      <view class="sk sk-in-manual"></view>
+      <view class="sk sk-in-input"></view>
+      <view class="sk sk-in-send"></view>
+    </view>
+    <view v-else class="input-bar">
       <view
         class="manual-btn"
         :class="{ off: !!ticket, busy: manualPending }"
@@ -89,6 +114,8 @@ const messages = ref([])
 const draft = ref('')
 const pending = ref(false)
 const scrollAnchor = ref('')
+// 首屏骨架：历史消息首次拉取结束（成功或失败）前显示占位块
+const historyLoaded = ref(false)
 
 /* ---------- 转人工 ---------- */
 const ticket = ref(null)
@@ -189,6 +216,8 @@ async function loadHistory() {
     scrollToBottom(false)
   } catch (e) {
     // 历史加载失败不阻塞新对话
+  } finally {
+    historyLoaded.value = true
   }
 }
 
@@ -230,7 +259,7 @@ function scrollToBottom(smooth = true) {
 <style scoped>
 .page {
   min-height: 100vh;
-  background: #f5f6fa;
+  background: var(--bg);
   display: flex;
   flex-direction: column;
 }
@@ -246,13 +275,55 @@ function scrollToBottom(smooth = true) {
   margin: 16rpx 24rpx 0;
   padding: 16rpx 26rpx;
   border-radius: 18rpx;
-  background: #e8f0fe;
-  color: #1d4ed8;
+  background: var(--brand-weak);
+  color: var(--brand-weak-ink);
   font-size: 24rpx;
 }
 
 .chat-list {
   padding: 24rpx 24rpx 40rpx;
+}
+
+/* 首屏骨架占位块 */
+.chat-skeleton {
+  margin-top: 16rpx;
+}
+
+.sk-chat-head {
+  width: 70%;
+  height: 28rpx;
+  margin: 0 auto 48rpx;
+}
+
+.sk-bubble-l {
+  width: 60%;
+  height: 76rpx;
+  border-radius: 28rpx;
+}
+
+.sk-bubble-r {
+  width: 45%;
+  height: 76rpx;
+  border-radius: 28rpx;
+}
+
+.sk-in-manual {
+  width: 140rpx;
+  height: 80rpx;
+  border-radius: 999rpx;
+  flex-shrink: 0;
+}
+
+.sk-in-input {
+  flex: 1;
+  height: 80rpx;
+  border-radius: 999rpx;
+}
+
+.sk-in-send {
+  width: 140rpx;
+  height: 80rpx;
+  border-radius: 999rpx;
 }
 
 /* 空状态欢迎 */
@@ -266,13 +337,13 @@ function scrollToBottom(smooth = true) {
 .welcome-title {
   font-size: 34rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .welcome-desc {
   margin-top: 12rpx;
   font-size: 26rpx;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .quick-list {
@@ -284,12 +355,12 @@ function scrollToBottom(smooth = true) {
 }
 
 .quick-item {
-  background: #ffffff;
-  border: 2rpx solid #e5e7eb;
+  background: var(--card);
+  border: 2rpx solid var(--card-edge);
   border-radius: 24rpx;
   padding: 26rpx 30rpx;
   font-size: 28rpx;
-  color: #1d4ed8;
+  color: var(--brand-strong);
 }
 
 /* 消息气泡 */
@@ -318,7 +389,7 @@ function scrollToBottom(smooth = true) {
   margin: 0 8rpx 8rpx 0;
   padding: 4rpx 16rpx;
   border-radius: 999rpx;
-  background: #1d4ed8;
+  background: var(--brand);
   color: #ffffff;
   font-size: 20rpx;
 }
@@ -330,19 +401,19 @@ function scrollToBottom(smooth = true) {
 }
 
 .bubble-ai {
-  background: #ffffff;
+  background: var(--card);
   border-top-left-radius: 8rpx;
 }
 
 .bubble-user {
-  background: #e8f0fe;
+  background: var(--brand-weak);
   border-top-right-radius: 8rpx;
 }
 
 .bubble-text {
   font-size: 28rpx;
   line-height: 1.6;
-  color: #1f2937;
+  color: var(--text-1);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -358,7 +429,7 @@ function scrollToBottom(smooth = true) {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: #b6bcc8;
+  background: var(--text-4);
   animation: typing-blink 1.2s infinite ease-in-out;
 }
 
@@ -395,8 +466,8 @@ function scrollToBottom(smooth = true) {
   align-items: center;
   gap: 18rpx;
   padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
-  background: #ffffff;
-  border-top: 1rpx solid #f0f1f5;
+  background: var(--card);
+  border-top: 1rpx solid var(--divider);
 }
 
 .chat-input {
@@ -404,9 +475,9 @@ function scrollToBottom(smooth = true) {
   height: 80rpx;
   padding: 0 28rpx;
   border-radius: 999rpx;
-  background: #f5f6fa;
+  background: var(--bg);
   font-size: 28rpx;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 转人工按钮 */
@@ -416,15 +487,15 @@ function scrollToBottom(smooth = true) {
   line-height: 80rpx;
   padding: 0 26rpx;
   border-radius: 999rpx;
-  border: 2rpx solid #c7d7f8;
-  color: #1d4ed8;
+  border: 2rpx solid var(--brand-weak-ink);
+  color: var(--brand-strong);
   font-size: 24rpx;
   font-weight: 500;
 }
 
 .manual-btn.off {
-  border-color: #e5e7eb;
-  color: #9ca3af;
+  border-color: var(--card-edge);
+  color: var(--text-3);
 }
 
 .manual-btn.busy {
@@ -432,7 +503,7 @@ function scrollToBottom(smooth = true) {
 }
 
 .placeholder {
-  color: #c0c4cc;
+  color: var(--text-4);
 }
 
 .send-btn {
@@ -440,14 +511,14 @@ function scrollToBottom(smooth = true) {
   line-height: 80rpx;
   padding: 0 36rpx;
   border-radius: 999rpx;
-  background: #1d4ed8;
+  background: var(--brand);
   color: #ffffff;
   font-size: 28rpx;
   font-weight: 500;
 }
 
 .send-btn.disabled {
-  background: #b6bcc8;
+  background: var(--text-4);
   pointer-events: none;
 }
 </style>

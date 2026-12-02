@@ -63,11 +63,54 @@ export function request(options) {
 }
 
 export function uploadFile(options) {
-  const { url, filePath, name = 'file' } = options
+  const { url, filePath, name = 'file', onUploadProgress } = options
   const header = {}
   const auth = getAuth()
   if (auth.tokenName && auth.tokenValue) {
     header[auth.tokenName] = auth.tokenValue
+  }
+
+  // 需要真实进度时走 XHR 直传（uni.uploadFile 不暴露进度回调）；
+  // 组件给的 filePath 在 H5 下是 blob:/data: URL，fetch 成 Blob 后入 FormData
+  if (typeof onUploadProgress === 'function' && typeof window !== 'undefined') {
+    return fetch(filePath)
+      .then((r) => r.blob())
+      .then(
+        (blob) =>
+          new Promise((resolve, reject) => {
+            const form = new FormData()
+            form.append(name, blob, blob.name || 'upload.jpg')
+            const xhr = new XMLHttpRequest()
+            xhr.open('POST', BASE_URL + url)
+            Object.entries(header).forEach(([k, v]) => xhr.setRequestHeader(k, v))
+            xhr.upload.onprogress = (e) => {
+              if (e.lengthComputable) onUploadProgress(e.loaded / e.total)
+            }
+            xhr.onload = () => {
+              let body
+              try {
+                body = JSON.parse(xhr.responseText)
+              } catch (e) {
+                reject(new Error('响应解析失败'))
+                return
+              }
+              if (xhr.status === 200 && body.code === 200) {
+                resolve(body.data)
+              } else if (body.code === 1002) {
+                redirectLogin()
+                reject(new Error('未登录'))
+              } else {
+                uni.showToast({ title: body.message || '上传失败', icon: 'none' })
+                reject(new Error(body.message || '上传失败'))
+              }
+            }
+            xhr.onerror = () => {
+              uni.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
+              reject(new Error('网络异常'))
+            }
+            xhr.send(form)
+          })
+      )
   }
 
   return new Promise((resolve, reject) => {

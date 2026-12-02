@@ -1,5 +1,7 @@
 <template>
   <div>
+    <page-skeleton v-if="loading && !rows.length" />
+    <template v-else>
     <el-card class="search-card">
       <el-form inline>
         <el-form-item label="关键词">
@@ -40,11 +42,12 @@
           <template #default="{ row }">
             <el-image
               v-if="row.idCardPhoto"
-              class="idcard-thumb"
+              class="idcard-thumb img-in"
               :src="row.idCardPhoto"
               :preview-src-list="[row.idCardPhoto]"
               preview-teleported
               fit="cover"
+              @load="onImgLoaded"
             />
             <span v-else>-</span>
           </template>
@@ -124,6 +127,7 @@
         <el-button type="danger" :loading="rejectDialog.loading" @click="submitReject">确认驳回</el-button>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 
@@ -131,6 +135,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { pageRiders, approveRider, rejectRider, updateRiderStatus } from '../../api/rider'
+import PageSkeleton from '../../components/PageSkeleton.vue'
 
 const query = reactive({
   pageNum: 1,
@@ -162,6 +167,14 @@ function auditText(status) {
 
 function auditTagType(status) {
   return AUDIT_TAG[status] || 'info'
+}
+
+function onImgLoaded(e) {
+  const img = e.target
+  if (!img) return
+  img.classList.add('img-loaded')
+  // el-image 2.14 无 imageClass 透传，.img-in 挂在容器上，需同步给容器加 .img-loaded 才能触发恢复
+  img.closest('.el-image')?.classList.add('img-loaded')
 }
 
 function formatTime(value) {
@@ -289,7 +302,7 @@ onMounted(fetchPage)
 }
 
 .op-disabled {
-  color: #c0c4cc;
+  color: var(--ink-3);
   font-size: 12px;
 }
 </style>
