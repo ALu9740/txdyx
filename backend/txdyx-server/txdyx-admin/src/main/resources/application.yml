@@ -64,6 +64,17 @@ spring:
     password: ${RABBITMQ_PASSWORD:guest}
     # RabbitMQ 虚拟主机
     virtual-host: ${RABBITMQ_VHOST:txdyx}
+    # 生产者确认模式（correlated：异步回调确认消息到达 broker）
+    publisher-confirm-type: correlated
+    # 消息无法路由到队列时触发退回回调
+    publisher-returns: true
+    # 监听容器配置
+    listener:
+      simple:
+        # 消费端手动确认（成功 basicAck / 失败 basicNack 不重回队列）
+        acknowledge-mode: manual
+        # 容器级兜底：消费异常不重回队列，防消息死循环
+        default-requeue-rejected: false
   # 邮件配置
   mail:
     # 邮件主机名
@@ -150,6 +161,11 @@ logging:
   level:
     # 日志级别
     com.txdyx: debug
+# 业务自定义配置
+txdyx:
+  mq:
+    # RabbitMQ 总开关：true 启用订单延迟队列（TTL+死信）生产与消费；false 时发送降级为空操作、消费者不装配，订单超时由兜底轮询定时任务覆盖
+    enabled: ${MQ_ENABLED:false}
 # 管理端配置
 management:
   health:
@@ -157,5 +173,5 @@ management:
       # 是否启用 Cassandra 健康检查
       enabled: false
     rabbit:
-      # RabbitMQ 未接入前关闭其健康检查，避免 /actuator/health 误报 DOWN
-      enabled: false
+      # RabbitMQ 健康检查跟随 txdyx.mq.enabled 开关：未启用时关闭，避免 /actuator/health 误报 DOWN
+      enabled: ${MQ_ENABLED:false}

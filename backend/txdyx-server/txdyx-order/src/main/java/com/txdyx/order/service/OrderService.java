@@ -158,11 +158,27 @@ public interface OrderService {
     List<Orders> findTimeoutDelivered();
 
     /**
-     * 完成结算公开入口（定时任务经 TransactionTemplate 显式包事务调用）
+     * 完成结算公开入口（定时任务/MQ 消费经 TransactionTemplate 显式包事务调用）
      *
      * @param order 订单实体
      */
     void settleCompletePublic(Orders order);
+
+    /**
+     * 按订单号超时未支付取消（MQ 死信消费专用，条件更新天然幂等）
+     *
+     * @param orderNo 订单号
+     * @return true=本次取消成功；false=订单已支付或已取消（幂等跳过）
+     */
+    boolean cancelExpiredByNo(String orderNo);
+
+    /**
+     * 按订单号查询订单实体（MQ 死信消费专用，不存在返回 null 不抛错）
+     *
+     * @param orderNo 订单号
+     * @return 订单实体
+     */
+    Orders getByOrderNo(String orderNo);
 
     /**
      * 管理端订单详情（不做身份裁剪，含全部时间线与照片）

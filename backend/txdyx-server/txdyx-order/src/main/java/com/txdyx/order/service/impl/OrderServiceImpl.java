@@ -28,6 +28,7 @@ import com.txdyx.order.enums.OrderStatusEnum;
 import com.txdyx.order.mapper.OrderPhotoMapper;
 import com.txdyx.order.mapper.OrderSupportMapper;
 import com.txdyx.order.mapper.OrdersMapper;
+import com.txdyx.order.mq.OrderDelayProducer;
 import com.txdyx.order.service.OrderService;
 import com.txdyx.order.vo.*;
 import com.txdyx.rider.entity.Rider;
@@ -87,6 +88,7 @@ public class OrderServiceImpl implements OrderService {
     private final WalletService walletService;
     private final MinioUtils minioUtils;
     private final CacheService cacheService;
+    private final OrderDelayProducer orderDelayProducer;
 
 
     @Override
@@ -120,6 +122,8 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(OrderStatusEnum.PENDING_PAY.getCode());
         order.setIsAutoDispatch(0);
         ordersMapper.insert(order);
+        // 下单成功即投递 15 分钟延迟取消消息（MQ 开关关闭或发送失败均自动降级，不影响下单主流程）
+        orderDelayProducer.sendCancelDelay(order.getOrderNo());
         return order.getOrderNo();
     }
 
@@ -329,6 +333,8 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException(OrderErrorCode.ORDER_STATUS_ERROR);
         }
         insertPhoto(order.getId(), orderPhotoDTO.getUrl(), OrderPhotoTypeEnum.DELIVERY.getType());
+        // 送达即投递 24 小时延迟完成消息（超时未确认由 MQ 精确触发自动完成）
+        orderDelayProducer.sendCompleteDelay(orderNo);
     }
 
 
@@ -483,6 +489,25 @@ public class OrderServiceImpl implements OrderService {
                 .eq(Orders::getStatus, OrderStatusEnum.DELIVERED.getCode())
                 .lt(Orders::getDeliverTime, deadline)
                 .last("LIMIT 100"));
+    }
+
+    @Override
+    public boolean cancelExpiredByNo(String orderNo) {
+        // MQ 消息 TTL 已保证 15 分钟时延，无需重复校验创建时间；
+        // 条件更新幂等：rows=0 即订单已支付/已取消，消费端据此跳过
+        int rows = ordersMapper.update(null, Wrappers.<Orders>lambdaUpdate()
+                .set(Orders::getStatus, OrderStatusEnum.CANCELLED.getCode())
+                .set(Orders::getCancelTime, LocalDateTime.now())
+                .set(Orders::getCancelReason, "超时未支付，系统自动取消")
+                .eq(Orders::getOrderNo, orderNo)
+                .eq(Orders::getStatus, OrderStatusEnum.PENDING_PAY.getCode()));
+        return rows > 0;
+    }
+
+    @Override
+    public Orders getByOrderNo(String orderNo) {
+        return ordersMapper.selectOne(Wrappers.<Orders>lambdaQuery()
+                .eq(Orders::getOrderNo, orderNo));
     }
 
     @Override
