@@ -76,6 +76,11 @@ const routes = [
         meta: { title: '签署记录', menuPath: '/admin/system/agreement-records' }
       },
       {
+        path: 'system/notice',
+        component: () => import('../views/system/NoticeManageView.vue'),
+        meta: { title: '公告管理', menuPath: '/admin/system/notice' }
+      },
+      {
         path: 'risk/list',
         component: () => import('../views/risk/RiskView.vue'),
         meta: { title: '风险告警', menuPath: '/admin/risk/list' }

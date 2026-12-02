@@ -2,10 +2,6 @@
   <view class="page">
     <nav-bar-back title="我的订单" />
 
-    <view class="entry-row">
-      <view class="entry-create" @click="goCreate">＋ 发布代取单</view>
-    </view>
-
     <scroll-view scroll-x class="filter-scroll" :show-scrollbar="false">
       <view class="filter-bar">
         <view
@@ -52,6 +48,11 @@
       @update:show="(v) => (cancelShow = v)"
       @confirm="onCancelConfirm"
     />
+
+    <!-- 发布代取单：悬浮 + 号，右下角 -->
+    <view class="fab" @click="goCreate">
+      <text class="fab-plus">＋</text>
+    </view>
   </view>
 </template>
 
@@ -220,21 +221,27 @@ function formatTime(value) {
 </script>
 
 <style scoped>
-.entry-row {
-  padding: 0 24rpx 20rpx;
-}
-
-/* 发布代取单是本屏唯一主动作：品牌蓝平色药丸 */
-.entry-create {
-  height: 80rpx;
-  border-radius: 999rpx;
+/* 发布代取单：悬浮 + 号（与首页 FAB 同款） */
+.fab {
+  position: fixed;
+  right: 40rpx;
+  bottom: 60rpx;
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 50%;
   background: #2563eb;
-  color: #ffffff;
-  font-size: 28rpx;
-  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 10rpx 30rpx rgba(37, 99, 235, 0.35);
+  z-index: 50;
+}
+
+.fab-plus {
+  font-size: 56rpx;
+  color: #ffffff;
+  font-weight: 300;
+  margin-top: -6rpx;
 }
 
 .filter-scroll {

@@ -1,6 +1,5 @@
 <template>
   <view class="page">
-    <nav-bar-back title="骑手中心" />
     <!-- 申请表单：首次申请 / 被驳回重新提交 -->
     <view v-if="view === 'form'" class="card">
       <view class="section-title">{{ isReapply ? '重新提交申请' : '成为校园骑手' }}</view>
@@ -116,7 +115,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import NavBarBack from '../../components/NavBarBack.vue'
 import { getMyRiderInfo, applyRider, uploadIdCardPhoto } from '../../api/rider'
 import { getLatestAgreement, signAgreement } from '../../api/agreement'
 import AgreementModal from '../../components/agreement-modal.vue'

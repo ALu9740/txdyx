@@ -19,13 +19,14 @@ public class SaTokenConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SaInterceptor(handle -> {
-            //登录校验：拦截全部 /api/**，三个公开前缀直接放行
+            //登录校验：拦截全部 /api/**，认证,行为验证码,字典,服务协议,公告
             SaRouter.match("/api/**")
                     .notMatch(
                             "/api/auth/**",
                             "/api/captcha/**",
                             "/api/dict/**",
-                            "/api/agreement/latest"
+                            "/api/agreement/latest",
+                            "/api/notice/**"
                     )
                     .check(r -> StpUtil.checkLogin());
             //管理端

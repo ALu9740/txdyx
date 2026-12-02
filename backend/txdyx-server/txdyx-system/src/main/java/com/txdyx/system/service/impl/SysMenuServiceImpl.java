@@ -8,6 +8,7 @@ import com.txdyx.system.convert.SysMenuConvert;
 import com.txdyx.system.dto.SysMenuSaveDTO;
 import com.txdyx.system.entity.SysMenu;
 import com.txdyx.system.entity.SysRoleMenu;
+import com.txdyx.system.enums.SystemErrorCode;
 import com.txdyx.system.mapper.SysMenuMapper;
 import com.txdyx.system.mapper.SysPermissionMapper;
 import com.txdyx.system.mapper.SysRoleMenuMapper;
@@ -34,7 +35,6 @@ import java.util.stream.Collectors;
 public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> implements SysMenuService {
 
     private final SysRoleMenuMapper sysRoleMenuMapper;
-    private final SysMenuMapper sysMenuMapper;
     private final SysPermissionMapper sysPermissionMapper;
 
     @Override
@@ -70,15 +70,15 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     public void update(SysMenuSaveDTO sysMenuSaveDTO) {
         // 校验菜单ID是否存在
         if (sysMenuSaveDTO.getId() == null) {
-            throw new BusinessException("菜单ID不能为空");
+            throw new BusinessException(SystemErrorCode.MENU_ID_REQUIRED);
         }
         // 校验菜单是否存在
         if (getById(sysMenuSaveDTO.getId()) == null) {
-            throw new BusinessException("菜单不存在");
+            throw new BusinessException(SystemErrorCode.MENU_NOT_FOUND);
         }
         // 校验父菜单是否是自己
         if (sysMenuSaveDTO.getId().equals(sysMenuSaveDTO.getParentId())) {
-            throw new BusinessException("父级菜单不能是自己");
+            throw new BusinessException(SystemErrorCode.MENU_PARENT_SELF);
         }
         // 校验父菜单是否存在
         checkParentMenuExist(sysMenuSaveDTO.getParentId());
@@ -93,12 +93,12 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     public void delete(Long id) {
         // 校验菜单是否存在
         if (getById(id) == null) {
-            throw new BusinessException("菜单不存在");
+            throw new BusinessException(SystemErrorCode.MENU_NOT_FOUND);
         }
         // 校验菜单是否有子菜单
         Long childCount = lambdaQuery().eq(SysMenu::getParentId, id).count();
         if (childCount > 0) {
-            throw new BusinessException("存在子菜单，请先删除子菜单");
+            throw new BusinessException(SystemErrorCode.MENU_HAS_CHILDREN);
         }
         // 删除菜单
         removeById(id);
@@ -154,7 +154,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     //检查父菜单是否存在
     private void checkParentMenuExist(Long parentId) {
         if (parentId != 0 && getById(parentId) == null) {
-            throw new BusinessException("父菜单不存在");
+            throw new BusinessException(SystemErrorCode.MENU_PARENT_NOT_FOUND);
         }
     }
 
@@ -164,7 +164,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
         int maxDepth = 20; // 防御上限
         while (cursor != null && cursor != 0 && maxDepth-- > 0) {
             if (cursor.equals(menuId)) {
-                throw new BusinessException("父级菜单不能是自己的子菜单");
+                throw new BusinessException(SystemErrorCode.MENU_PARENT_DESCENDANT);
             }
             SysMenu parent = getById(cursor);
             cursor = parent == null ? null : parent.getParentId();

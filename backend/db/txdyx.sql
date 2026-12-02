@@ -321,3 +321,107 @@ CREATE TABLE `user_agreement_record` (
   UNIQUE KEY `uk_user_code_version` (`user_id`,`agreement_code`,`agreement_version`),
   KEY `idx_code_version` (`agreement_code`,`agreement_version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='协议签署记录表';
+
+
+-- ============================================================
+-- 17. 平台公告表 (sys_notice)
+-- ============================================================
+DROP TABLE IF EXISTS `sys_notice`;
+CREATE TABLE `sys_notice` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `title` varchar(128) COLLATE utf8mb4_general_ci NOT NULL COMMENT '公告标题',
+  `type` tinyint NOT NULL DEFAULT '0' COMMENT '类型：1系统公告 2版本更新 3活动 0其他',
+  `content` text COLLATE utf8mb4_general_ci NOT NULL COMMENT '公告正文（Markdown）',
+  `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0草稿 1已发布 2已下线',
+  `top` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否置顶：0否 1是',
+  `publish_time` datetime DEFAULT NULL COMMENT '发布时间（首次发布时写入）',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除',
+  PRIMARY KEY (`id`),
+  KEY `idx_status_top_time` (`status`,`top`,`publish_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='平台公告表';
+
+
+-- ============================================================
+-- 18. AI 模型配置表 (sys_ai_config)
+-- ============================================================
+DROP TABLE IF EXISTS `sys_ai_config`;
+CREATE TABLE `sys_ai_config` (
+    `id`           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `model_name`   VARCHAR(64)  NOT NULL                COMMENT '模型标识，如 qwen-turbo',
+    `display_name` VARCHAR(64)  NOT NULL                COMMENT '展示名称',
+    `api_key`      VARCHAR(256) NOT NULL DEFAULT ''     COMMENT '百炼 API Key',
+    `base_url`     VARCHAR(256) NOT NULL DEFAULT 'https://dashscope.aliyuncs.com/compatible-mode/v1' COMMENT 'OpenAI 兼容端点',
+    `status`       TINYINT      NOT NULL DEFAULT 0      COMMENT '状态：0启用 1停用',
+    `is_default`   TINYINT      NOT NULL DEFAULT 0      COMMENT '是否默认模型：0否 1是',
+    `remark`       VARCHAR(256)          DEFAULT NULL   COMMENT '备注',
+    `created_at`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`   TINYINT(1)   NOT NULL DEFAULT 0      COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_model_name` (`model_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI 模型配置表';
+
+
+-- ============================================================
+-- 19. AI 对话记录表 (ai_chat_message)
+-- ============================================================
+DROP TABLE IF EXISTS `ai_chat_message`;
+CREATE TABLE `ai_chat_message` (
+    `id`         BIGINT      NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id`    BIGINT      NOT NULL                COMMENT '用户ID，关联user.id',
+    `scene`      VARCHAR(32) NOT NULL DEFAULT 'SERVICE_CHAT' COMMENT '场景：SERVICE_CHAT智能客服',
+    `role`       VARCHAR(16) NOT NULL                COMMENT '角色：user用户 assistant助手',
+    `content`    TEXT        NOT NULL                COMMENT '消息内容',
+    `created_at` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` TINYINT(1)  NOT NULL DEFAULT 0      COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_scene` (`user_id`, `scene`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI 对话记录表';
+
+
+-- ============================================================
+-- 20. 风控告警表 (sys_risk_alert)
+-- ============================================================
+DROP TABLE IF EXISTS `sys_risk_alert`;
+CREATE TABLE `sys_risk_alert` (
+    `id`              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `risk_type`       VARCHAR(32)   NOT NULL COMMENT '类型：BATCH_REGISTER批量注册 HIGH_CANCEL高频取消 FAKE_ORDER互接刷单 WALLET_LOOP资金闭环',
+    `user_id`         BIGINT        NOT NULL COMMENT '主体用户ID',
+    `related_user_id` BIGINT                 DEFAULT NULL COMMENT '关联用户ID（刷单场景的另一方）',
+    `detail`          VARCHAR(1024) NOT NULL COMMENT '风险描述',
+    `metrics`         VARCHAR(1024)          DEFAULT NULL COMMENT '指标快照JSON',
+    `status`          TINYINT       NOT NULL DEFAULT 0 COMMENT '状态：0待处理 1已忽略 2已处置',
+    `handle_remark`   VARCHAR(256)           DEFAULT NULL COMMENT '处理备注',
+    `handled_by`      BIGINT                 DEFAULT NULL COMMENT '处理人（管理员）',
+    `handled_at`      DATETIME               DEFAULT NULL COMMENT '处理时间',
+    `created_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`      TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_type_status` (`risk_type`, `status`),
+    KEY `idx_user` (`user_id`),
+    KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='风控告警表';
+
+
+-- ============================================================
+-- 21. 人工客服工单表 (ai_manual_ticket)
+-- ============================================================
+DROP TABLE IF EXISTS `ai_manual_ticket`;
+CREATE TABLE `ai_manual_ticket` (
+    `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id`     BIGINT       NOT NULL                COMMENT '用户ID，关联user.id',
+    `status`      TINYINT      NOT NULL DEFAULT 0      COMMENT '状态：0待介入 1处理中 2已关闭',
+    `last_remark` VARCHAR(512)          DEFAULT NULL   COMMENT '转人工时的最近一条用户诉求（列表直接可见）',
+    `handled_by`  BIGINT                DEFAULT NULL   COMMENT '最近处理人（管理员）',
+    `handled_at`  DATETIME              DEFAULT NULL   COMMENT '最近处理时间',
+    `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`  TINYINT(1)   NOT NULL DEFAULT 0      COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_status` (`status`),
+    KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='人工客服工单表';

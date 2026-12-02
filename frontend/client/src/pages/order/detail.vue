@@ -319,13 +319,13 @@ function formatTime(value) {
 </script>
 
 <style scoped>
-/* 状态卡与钱包余额卡同一张白卡：金额本身作脸 */
+/* 状态卡与钱包余额卡同一张白卡：金额本身作脸（左右不留 margin，与下方 .card 对齐） */
 .status-card {
   background: #ffffff;
   border: 1px solid #ececf0;
   border-radius: 32rpx;
   padding: 40rpx 36rpx;
-  margin: 0 24rpx 24rpx;
+  margin: 0 0 24rpx;
   color: #1f2329;
 }
 

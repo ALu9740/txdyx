@@ -64,7 +64,7 @@ async function onCaptchaSuccess(captchaId) {
     setAuth(vo)
     uni.showToast({ title: '登录成功', icon: 'success' })
     setTimeout(() => {
-      uni.reLaunch({ url: '/pages/profile/profile' })
+      uni.switchTab({ url: '/pages/home/home' })
     }, 500)
   } catch (e) {
     // 错误提示已由 request 层统一弹出；凭证一次性，失败后需重新验证

@@ -30,8 +30,8 @@ function goBack() {
   if (getCurrentPages().length > 1) {
     uni.navigateBack()
   } else {
-    // 刷新后页面栈只有本页：回"我的"而不是被踢回登录页
-    uni.redirectTo({ url: '/pages/profile/profile' })
+    // 刷新后页面栈只有本页：回首页而不是被踢回登录页（首页是 tab 页，须用 switchTab）
+    uni.switchTab({ url: '/pages/home/home' })
   }
 }
 </script>

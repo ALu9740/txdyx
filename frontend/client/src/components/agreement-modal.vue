@@ -36,26 +36,18 @@ const visible = ref(false)
 const signing = ref(false)
 const pendingList = ref([])
 
-// 模块级缓存：多个页面各挂一份组件，节流避免切页时重复请求
-let lastCheckAt = 0
-let lastPendingEmpty = false
-
 defineExpose({ check })
 
 /** 调用方在 onShow 里触发：有待签协议才弹窗（接口失败静默，不打扰用户） */
 async function check() {
+  // 弹窗已打开或签署中不重复弹；其余每次 onShow 都实时检查，
+  // 保证 B 端刚发布的新协议能立刻被拦下（不做节流缓存）
   if (visible.value || signing.value) return
-  // 15 秒内已确认无待签则跳过
-  if (lastPendingEmpty && Date.now() - lastCheckAt < 15000) return
   try {
     const list = await getPendingAgreements()
-    lastCheckAt = Date.now()
     pendingList.value = list || []
     if (pendingList.value.length > 0) {
-      lastPendingEmpty = false
       visible.value = true
-    } else {
-      lastPendingEmpty = true
     }
   } catch (e) {
     // 静默失败：协议检查不应阻塞正常使用
@@ -75,9 +67,6 @@ async function handleAgree() {
       await signAgreement(a.code, a.version)
     }
     visible.value = false
-    // 签署完成更新缓存，后续页面切换不再重复弹
-    lastPendingEmpty = true
-    lastCheckAt = Date.now()
     uni.showToast({ title: '签署成功', icon: 'success' })
   } catch (e) {
     // 失败提示由 request 层统一弹出，下次 onShow 会再次检查

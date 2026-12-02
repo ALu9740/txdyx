@@ -13,6 +13,18 @@
       "style": { "navigationBarTitleText": "重置密码" }
     },
     {
+      "path": "pages/home/home",
+      "style": { "navigationBarTitleText": "首页" }
+    },
+    {
+      "path": "pages/notice/notice",
+      "style": { "navigationBarTitleText": "公告" }
+    },
+    {
+      "path": "pages/notice/detail",
+      "style": { "navigationBarTitleText": "公告详情" }
+    },
+    {
       "path": "pages/profile/profile",
       "style": { "navigationBarTitleText": "我的" }
     },
@@ -26,7 +38,7 @@
     },
     {
       "path": "pages/rider/apply",
-      "style": { "navigationBarTitleText": "骑手中心", "navigationStyle": "custom" }
+      "style": { "navigationBarTitleText": "骑手中心" }
     },
     {
       "path": "pages/wallet/wallet",
@@ -70,6 +82,32 @@
     "navigationBarTitleText": "同学带一下",
     "navigationBarBackgroundColor": "#FFFFFF",
     "backgroundColor": "#F5F6FA"
+  },
+  "tabBar": {
+    "color": "#9ca3af",
+    "selectedColor": "#1d4ed8",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "首页",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/rider/apply",
+        "text": "骑手中心",
+        "iconPath": "static/tabbar/rider.png",
+        "selectedIconPath": "static/tabbar/rider-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "static/tabbar/profile.png",
+        "selectedIconPath": "static/tabbar/profile-active.png"
+      }
+    ]
   },
   "easycom": {
     "autoscan": true,
