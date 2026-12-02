@@ -5,8 +5,10 @@ import com.txdyx.ai.dto.AiConfigSaveDTO;
 import com.txdyx.ai.dto.AiConfigStatusUpdateDTO;
 import com.txdyx.ai.service.AiConfigService;
 import com.txdyx.ai.vo.AiConfigVO;
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,6 +43,7 @@ public class AdminAiConfigController {
     /**
      * 新增 / 编辑
      */
+    @OperLog(module = "AI模型配置", type = OperType.UPDATE, desc = "保存模型配置")
     @PostMapping
     public Result<Void> save(@Valid @RequestBody AiConfigSaveDTO aiConfigSaveDTO) {
         aiConfigService.save(aiConfigSaveDTO);
@@ -50,6 +53,7 @@ public class AdminAiConfigController {
     /**
      * 启用 / 停用
      */
+    @OperLog(module = "AI模型配置", type = OperType.STATUS, desc = "启用/停用模型配置")
     @PutMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @Valid @RequestBody AiConfigStatusUpdateDTO aiConfigStatusUpdateDTO) {
         aiConfigService.updateStatus(id, aiConfigStatusUpdateDTO);
@@ -59,6 +63,7 @@ public class AdminAiConfigController {
     /**
      * 设为默认模型
      */
+    @OperLog(module = "AI模型配置", type = OperType.STATUS, desc = "设为默认模型")
     @PutMapping("/{id}/default")
     public Result<Void> setDefault(@PathVariable Long id) {
         aiConfigService.setDefault(id);

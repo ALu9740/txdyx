@@ -425,3 +425,31 @@ CREATE TABLE `ai_manual_ticket` (
     KEY `idx_status` (`status`),
     KEY `idx_user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='人工客服工单表';
+
+
+-- ============================================================
+-- 22. 系统操作日志表 (sys_oper_log)
+-- ============================================================
+DROP TABLE IF EXISTS `sys_oper_log`;
+CREATE TABLE `sys_oper_log` (
+    `id`             BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `oper_user_id`   BIGINT        NOT NULL                COMMENT '操作人用户ID，关联user.id',
+    `oper_username`  VARCHAR(64)            DEFAULT NULL   COMMENT '操作人账号快照（学号）',
+    `module`         VARCHAR(50)   NOT NULL                COMMENT '操作模块，如 角色管理',
+    `type`           TINYINT       NOT NULL                COMMENT '操作类型：0其他 1新增 2修改 3删除 4审核 5状态流转 6权限分配 7导出',
+    `description`    VARCHAR(500)           DEFAULT NULL   COMMENT '操作描述',
+    `request_method` VARCHAR(10)   NOT NULL                COMMENT '请求方式：GET/POST/PUT/DELETE',
+    `request_url`    VARCHAR(255)  NOT NULL                COMMENT '请求URL',
+    `request_params` TEXT                   DEFAULT NULL   COMMENT '请求参数（脱敏后JSON，password类字段打码）',
+    `status`         TINYINT       NOT NULL                COMMENT '执行结果：1成功 0失败',
+    `error_msg`      VARCHAR(1000)          DEFAULT NULL   COMMENT '异常信息（失败时记录）',
+    `cost_time`      INT           NOT NULL DEFAULT 0      COMMENT '接口耗时，毫秒',
+    `ip`             VARCHAR(64)            DEFAULT NULL   COMMENT '操作IP',
+    `created_at`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
+    `updated_at`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`     TINYINT(1)    NOT NULL DEFAULT 0      COMMENT '逻辑删除：0未删除 1已删除（超180天留底清理，网络安全法日志留存不少于六个月）',
+    PRIMARY KEY (`id`),
+    KEY `idx_oper_user` (`oper_user_id`),
+    KEY `idx_module_type` (`module`, `type`),
+    KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统操作日志表（仅B端写操作）';

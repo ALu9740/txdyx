@@ -30,6 +30,7 @@ public enum SystemErrorCode implements IErrorCode {
     NOTICE_TYPE_INVALID(2014, "公告类型不合法"),
     NOTICE_ID_REQUIRED(2015, "公告ID不能为空"),
     NOTICE_NOT_DRAFT(2016, "仅草稿可编辑或删除，已发布公告请使用下线"),
+    OPER_LOG_EXPORT_LIMIT(2017, "导出数据量超过5万条上限，请缩小筛选范围"),
     ;
 
     private final Integer code;

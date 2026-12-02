@@ -1,8 +1,10 @@
 package com.txdyx.user.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import com.txdyx.user.dto.AdminUserPageDTO;
 import com.txdyx.user.dto.UserRoleAssignDTO;
 import com.txdyx.user.dto.UserStatusUpdateDTO;
@@ -41,6 +43,7 @@ public class AdminUserController {
      * 更新用户状态
      */
     @SaCheckPermission("admin:user:disable")
+    @OperLog(module = "用户管理", type = OperType.STATUS, desc = "禁用/启用用户")
     @PutMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @Valid @RequestBody UserStatusUpdateDTO userStatusUpdateDTO) {
         userService.updateStatus(id, userStatusUpdateDTO);
@@ -51,6 +54,7 @@ public class AdminUserController {
      * 更新用户角色
      */
     @SaCheckPermission("admin:user:assign_role")
+    @OperLog(module = "用户管理", type = OperType.GRANT, desc = "分配用户角色")
     @PutMapping("/{id}/role")
     public Result<Void> assignRole(@PathVariable Long id, @Valid @RequestBody UserRoleAssignDTO userRoleAssignDTO) {
         userService.assignRole(id, userRoleAssignDTO);

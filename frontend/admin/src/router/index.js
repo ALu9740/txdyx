@@ -81,6 +81,11 @@ const routes = [
         meta: { title: '公告管理', menuPath: '/admin/system/notice' }
       },
       {
+        path: 'system/oper-log',
+        component: () => import('../views/system/OperLogView.vue'),
+        meta: { title: '操作日志', menuPath: '/admin/system/oper-log' }
+      },
+      {
         path: 'risk/list',
         component: () => import('../views/risk/RiskView.vue'),
         meta: { title: '风险告警', menuPath: '/admin/risk/list' }

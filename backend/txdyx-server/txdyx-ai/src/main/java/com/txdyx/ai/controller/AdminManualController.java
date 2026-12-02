@@ -5,8 +5,10 @@ import com.txdyx.ai.dto.ManualReplyDTO;
 import com.txdyx.ai.service.ManualServiceService;
 import com.txdyx.ai.vo.ChatMessageVO;
 import com.txdyx.ai.vo.ManualTicketVO;
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -51,6 +53,7 @@ public class AdminManualController {
     /**
      * 管理员回复
      */
+    @OperLog(module = "客服工单", type = OperType.OTHER, desc = "回复客服工单")
     @PostMapping("/{id}/reply")
     public Result<Void> reply(@PathVariable Long id, @Valid @RequestBody ManualReplyDTO manualReplyDTO) {
         manualServiceService.reply(id, manualReplyDTO.getContent());
@@ -60,6 +63,7 @@ public class AdminManualController {
     /**
      * 关闭工单
      */
+    @OperLog(module = "客服工单", type = OperType.STATUS, desc = "关闭客服工单")
     @PutMapping("/{id}/close")
     public Result<Void> close(@PathVariable Long id) {
         manualServiceService.close(id);

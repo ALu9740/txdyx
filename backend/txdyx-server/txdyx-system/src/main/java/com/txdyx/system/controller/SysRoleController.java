@@ -1,7 +1,9 @@
 package com.txdyx.system.controller;
 
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import com.txdyx.system.dto.SysRoleMenuAssignDTO;
 import com.txdyx.system.dto.SysRolePageDTO;
 import com.txdyx.system.dto.SysRoleSaveDTO;
@@ -37,6 +39,7 @@ public class SysRoleController {
     /**
      * 创建系统角色
      */
+    @OperLog(module = "角色管理", type = OperType.CREATE, desc = "新增角色")
     @PostMapping("/create")
     public Result<Void> create(@Valid @RequestBody SysRoleSaveDTO sysRoleSaveDTO){
         sysRoleService.create(sysRoleSaveDTO);
@@ -46,6 +49,7 @@ public class SysRoleController {
     /**
      * 更新系统角色
      */
+    @OperLog(module = "角色管理", type = OperType.UPDATE, desc = "更新角色")
     @PostMapping("/update")
     public Result<Void> update(@Valid @RequestBody SysRoleSaveDTO sysRoleSaveDTO){
         sysRoleService.update(sysRoleSaveDTO);
@@ -55,6 +59,7 @@ public class SysRoleController {
     /**
      * 删除系统角色
      */
+    @OperLog(module = "角色管理", type = OperType.DELETE, desc = "删除角色")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id){
         sysRoleService.delete(id);
@@ -72,6 +77,7 @@ public class SysRoleController {
     /**
      * 给系统角色分配菜单
      */
+    @OperLog(module = "角色管理", type = OperType.GRANT, desc = "分配角色菜单")
     @PutMapping("/menus")
     public Result<Void> assignMenu(@Valid @RequestBody SysRoleMenuAssignDTO sysRoleMenuAssignDTO){
         sysRoleService.assignMenu(sysRoleMenuAssignDTO);

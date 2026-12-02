@@ -46,6 +46,7 @@
         <lombok.version>1.18.48</lombok.version>
         <minio.version>8.5.17</minio.version>
         <p6spy.version>3.9.1</p6spy.version>
+        <poi.version>5.2.5</poi.version>
 
         <!-- 行为验证码 -->
         <tianai-captcha.version>1.5.5</tianai-captcha.version>
@@ -106,6 +107,12 @@
                 <groupId>p6spy</groupId>
                 <artifactId>p6spy</artifactId>
                 <version>${p6spy.version}</version>
+            </dependency>
+            <!-- Apache POI（hutool ExcelWriter 导出依赖） -->
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi-ooxml</artifactId>
+                <version>${poi.version}</version>
             </dependency>
 
             <!-- TIANAI-CAPTCHA 行为验证码 (滑块/旋转/滑动还原/文字点选) -->

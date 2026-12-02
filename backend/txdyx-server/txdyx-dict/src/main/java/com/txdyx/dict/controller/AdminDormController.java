@@ -1,6 +1,8 @@
 package com.txdyx.dict.controller;
 
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import com.txdyx.dict.dto.DormAreaDTO;
 import com.txdyx.dict.dto.DormBuildingDTO;
 import com.txdyx.dict.dto.DormFloorDTO;
@@ -45,6 +47,7 @@ public class AdminDormController {
     /**
      * 新增宿舍区
      */
+    @OperLog(module = "宿舍管理", type = OperType.CREATE, desc = "新增宿舍区")
     @PostMapping("/areas")
     public Result<Void> createArea(@Valid @RequestBody DormAreaDTO dormAreaDTO) {
         dormService.createArea(dormAreaDTO);
@@ -54,6 +57,7 @@ public class AdminDormController {
     /**
      * 编辑宿舍区
      */
+    @OperLog(module = "宿舍管理", type = OperType.UPDATE, desc = "编辑宿舍区")
     @PutMapping("/areas/{id}")
     public Result<Void> updateArea(@PathVariable Long id, @Valid @RequestBody DormAreaDTO dormAreaDTO) {
         dormService.updateArea(id, dormAreaDTO);
@@ -63,6 +67,7 @@ public class AdminDormController {
     /**
      * 删除宿舍区
      */
+    @OperLog(module = "宿舍管理", type = OperType.DELETE, desc = "删除宿舍区")
     @DeleteMapping("/areas/{id}")
     public Result<Void> deleteArea(@PathVariable Long id) {
         dormService.deleteArea(id);
@@ -73,6 +78,7 @@ public class AdminDormController {
     /**
      * 新增楼栋
      */
+    @OperLog(module = "宿舍管理", type = OperType.CREATE, desc = "新增楼栋")
     @PostMapping("/buildings")
     public Result<Void> createBuilding(@Valid @RequestBody DormBuildingDTO dormBuildingDTO) {
         dormService.createBuilding(dormBuildingDTO);
@@ -82,6 +88,7 @@ public class AdminDormController {
     /**
      * 编辑楼栋
      */
+    @OperLog(module = "宿舍管理", type = OperType.UPDATE, desc = "编辑楼栋")
     @PutMapping("/buildings/{id}")
     public Result<Void> updateBuilding(@PathVariable Long id, @Valid @RequestBody DormBuildingDTO dormBuildingDTO) {
         dormService.updateBuilding(id, dormBuildingDTO);
@@ -91,6 +98,7 @@ public class AdminDormController {
     /**
      * 删除楼栋
      */
+    @OperLog(module = "宿舍管理", type = OperType.DELETE, desc = "删除楼栋")
     @DeleteMapping("/buildings/{id}")
     public Result<Void> deleteBuilding(@PathVariable Long id) {
         dormService.deleteBuilding(id);
@@ -101,6 +109,7 @@ public class AdminDormController {
     /**
      * 新增楼层
      */
+    @OperLog(module = "宿舍管理", type = OperType.CREATE, desc = "新增楼层")
     @PostMapping("/floors")
     public Result<Void> createFloor(@Valid @RequestBody DormFloorDTO dormFloorDTO) {
         dormService.createFloor(dormFloorDTO);
@@ -110,6 +119,7 @@ public class AdminDormController {
     /**
      * 编辑楼层
      */
+    @OperLog(module = "宿舍管理", type = OperType.UPDATE, desc = "编辑楼层")
     @PutMapping("/floors/{id}")
     public Result<Void> updateFloor(@PathVariable Long id, @Valid @RequestBody DormFloorDTO dormFloorDTO) {
         dormService.updateFloor(id, dormFloorDTO);
@@ -119,6 +129,7 @@ public class AdminDormController {
     /**
      * 删除楼层
      */
+    @OperLog(module = "宿舍管理", type = OperType.DELETE, desc = "删除楼层")
     @DeleteMapping("/floors/{id}")
     public Result<Void> deleteFloor(@PathVariable Long id) {
         dormService.deleteFloor(id);
@@ -129,6 +140,7 @@ public class AdminDormController {
     /**
      * 新增房间
      */
+    @OperLog(module = "宿舍管理", type = OperType.CREATE, desc = "新增房间")
     @PostMapping("/rooms")
     public Result<Void> createRoom(@Valid @RequestBody DormRoomDTO dormRoomDTO) {
         dormService.createRoom(dormRoomDTO);
@@ -138,6 +150,7 @@ public class AdminDormController {
     /**
      * 编辑房间
      */
+    @OperLog(module = "宿舍管理", type = OperType.UPDATE, desc = "编辑房间")
     @PutMapping("/rooms/{id}")
     public Result<Void> updateRoom(@PathVariable Long id, @Valid @RequestBody DormRoomDTO dormRoomDTO) {
         dormService.updateRoom(id, dormRoomDTO);
@@ -147,6 +160,7 @@ public class AdminDormController {
     /**
      * 删除房间
      */
+    @OperLog(module = "宿舍管理", type = OperType.DELETE, desc = "删除房间")
     @DeleteMapping("/rooms/{id}")
     public Result<Void> deleteRoom(@PathVariable Long id) {
         dormService.deleteRoom(id);

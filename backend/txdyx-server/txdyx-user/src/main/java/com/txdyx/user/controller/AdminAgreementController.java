@@ -1,7 +1,9 @@
 package com.txdyx.user.controller;
 
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import com.txdyx.user.dto.AdminAgreementPageDTO;
 import com.txdyx.user.dto.AgreementSaveDTO;
 import com.txdyx.user.service.AgreementService;
@@ -40,6 +42,7 @@ public class AdminAgreementController {
     /**
      * 保存草稿（id 空=新建，自动生成下一版本号）
      */
+    @OperLog(module = "协议管理", type = OperType.UPDATE, desc = "保存协议草稿")
     @PostMapping("/save")
     public Result<Long> save(@Valid @RequestBody AgreementSaveDTO agreementSaveDTO) {
         return Result.success(agreementService.saveDraft(agreementSaveDTO));
@@ -48,6 +51,7 @@ public class AdminAgreementController {
     /**
      * 发布新版本（同 code 旧发布版自动下线）
      */
+    @OperLog(module = "协议管理", type = OperType.STATUS, desc = "发布协议版本")
     @PutMapping("/{id}/publish")
     public Result<Void> publish(@PathVariable Long id) {
         agreementService.publish(id);

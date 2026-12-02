@@ -1,7 +1,9 @@
 package com.txdyx.rider.controller;
 
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import com.txdyx.rider.dto.RiderPageDTO;
 import com.txdyx.rider.dto.RiderRejectDTO;
 import com.txdyx.rider.dto.RiderStatusDTO;
@@ -47,6 +49,7 @@ public class AdminRiderController {
      * @param id 骑手记录ID
      * @return 审核结果
      */
+    @OperLog(module = "骑手管理", type = OperType.AUDIT, desc = "审核通过骑手申请")
     @PostMapping("/{id}/approve")
     public Result<Void> approve(@PathVariable Long id) {
         riderService.approve(id);
@@ -60,6 +63,7 @@ public class AdminRiderController {
      * @param riderRejectDTO  驳回原因
      * @return 审核结果
      */
+    @OperLog(module = "骑手管理", type = OperType.AUDIT, desc = "审核驳回骑手申请")
     @PostMapping("/{id}/reject")
     public Result<Void> reject(@PathVariable Long id, @Valid @RequestBody RiderRejectDTO riderRejectDTO) {
         riderService.reject(id, riderRejectDTO.getRemark());
@@ -73,6 +77,7 @@ public class AdminRiderController {
      * @param riderStatusDTO 目标状态
      * @return 操作结果
      */
+    @OperLog(module = "骑手管理", type = OperType.STATUS, desc = "禁用/启用骑手")
     @PutMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @Valid @RequestBody RiderStatusDTO riderStatusDTO) {
         riderService.updateStatus(id, riderStatusDTO);

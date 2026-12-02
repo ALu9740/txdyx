@@ -7,8 +7,10 @@ import com.txdyx.ai.service.DataQueryService;
 import com.txdyx.ai.service.RiskDetectService;
 import com.txdyx.ai.vo.DataQueryVO;
 import com.txdyx.ai.vo.RiskAlertVO;
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,6 +40,7 @@ public class AdminAiController {
     /**
      * 立即扫描风控规则
      */
+    @OperLog(module = "风险告警", type = OperType.OTHER, desc = "立即扫描风控规则")
     @PostMapping("/risk/scan")
     public Result<Integer> scan() {
         return Result.success("扫描完成，新增 " + riskDetectService.scan() + " 条告警", null);
@@ -55,6 +58,7 @@ public class AdminAiController {
     /**
      * 处理告警：1忽略 2处置
      */
+    @OperLog(module = "风险告警", type = OperType.AUDIT, desc = "处理风控告警")
     @PutMapping("/risk/{id}/handle")
     public Result<Void> handle(@PathVariable Long id, @Valid @RequestBody RiskHandleDTO riskHandleDTO) {
         riskDetectService.handle(id, riskHandleDTO);

@@ -1,7 +1,9 @@
 package com.txdyx.order.controller;
 
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import com.txdyx.order.dto.AdminOrderPageDTO;
 import com.txdyx.order.dto.OrderCancelDTO;
 import com.txdyx.order.service.OrderService;
@@ -58,6 +60,7 @@ public class AdminOrderController {
     /**
      * 强制取消
      */
+    @OperLog(module = "订单管理", type = OperType.OTHER, desc = "强制取消订单")
     @PutMapping("/{orderNo}/cancel")
     public Result<Void> cancel(@PathVariable String orderNo, @Valid @RequestBody OrderCancelDTO orderCancelDTO) {
         if (orderCancelDTO.getReason() == null || orderCancelDTO.getReason().isBlank()) {

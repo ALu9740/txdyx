@@ -1,7 +1,9 @@
 package com.txdyx.dict.controller;
 
+import com.txdyx.common.annotation.OperLog;
 import com.txdyx.common.core.PageResult;
 import com.txdyx.common.core.Result;
+import com.txdyx.common.enums.OperType;
 import com.txdyx.dict.dto.StationPageDTO;
 import com.txdyx.dict.dto.StationSaveDTO;
 import com.txdyx.dict.service.StationService;
@@ -44,6 +46,7 @@ public class AdminStationController {
     /**
      * 新增驿站
      */
+    @OperLog(module = "驿站管理", type = OperType.CREATE, desc = "新增驿站")
     @PostMapping
     public Result<Void> create(@Valid @RequestBody StationSaveDTO stationSaveDTO) {
         stationService.create(stationSaveDTO);
@@ -53,6 +56,7 @@ public class AdminStationController {
     /**
      * 编辑驿站
      */
+    @OperLog(module = "驿站管理", type = OperType.UPDATE, desc = "编辑驿站")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @Valid @RequestBody StationSaveDTO stationSaveDTO) {
         stationService.update(id, stationSaveDTO);
@@ -62,6 +66,7 @@ public class AdminStationController {
     /**
      * 启用/停用
      */
+    @OperLog(module = "驿站管理", type = OperType.STATUS, desc = "启用/停用驿站")
     @PutMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @Valid @NotNull(message = "status 不能为空") @Min(0) @Max(1) Integer status) {
         stationService.updateStatus(id, status);
@@ -71,6 +76,7 @@ public class AdminStationController {
     /**
      * 删除驿站
      */
+    @OperLog(module = "驿站管理", type = OperType.DELETE, desc = "删除驿站")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         stationService.delete(id);
