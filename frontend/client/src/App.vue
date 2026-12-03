@@ -3,7 +3,7 @@ import { onLaunch } from '@dcloudio/uni-app'
 import { initTheme } from './utils/theme'
 
 onLaunch(() => {
-  // 主题初始化：读取持久化偏好（auto 跟随系统），安置 html.dark
+  // 主题初始化：读取持久化偏好（auto 按时间：18:00–6:00 深色），安置 html.dark
   initTheme()
 })
 </script>

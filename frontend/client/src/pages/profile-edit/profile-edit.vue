@@ -22,6 +22,16 @@
         </view>
         <view class="avatar-tip" v-else>点击更换头像</view>
       </view>
+      <!-- 头像违规反馈：重新上传合规头像后提示自动消除 -->
+      <view v-if="avatarBanned" class="avatar-ban-notice">
+        <view class="ban-badge">!</view>
+        <view class="ban-body">
+          <view class="ban-title">头像违规，已重置为默认头像</view>
+          <view class="ban-desc">
+            {{ banReason ? '原因：' + banReason + '。' : '' }}请重新上传合规头像，上传后即可恢复
+          </view>
+        </view>
+      </view>
     </view>
 
     <view v-if="!loaded" class="card skeleton">
@@ -141,6 +151,10 @@ const genderOptions = ['未知', '男', '女']
 const loaded = ref(false)
 
 const defaultAvatar = '/static/default-avatar.jpg'
+
+// 头像违规反馈：B端封禁后下发，重新上传后自动消除
+const avatarBanned = ref(false)
+const banReason = ref('')
 
 // 头像上传：真实进度（0~1）驱动平滑进度条；头像图模糊渐显
 const uploading = ref(false)
@@ -265,6 +279,8 @@ onShow(() => {
       avatarUrl.value = data.avatarUrl || ''
       originalRoomId.value = data.dormRoomId ?? null
       dormPath.value = data.dormPath || ''
+      avatarBanned.value = data.avatarStatus === 1
+      banReason.value = data.avatarBanReason || ''
     })
     .catch(() => {})
     .finally(() => {
@@ -293,6 +309,9 @@ function chooseAvatar() {
       })
         .then((url) => {
           avatarUrl.value = url
+          // 重新上传成功即视为整改完成，消除违规提示
+          avatarBanned.value = false
+          banReason.value = ''
           uni.showToast({ title: '头像已更新', icon: 'success' })
         })
         .catch(() => {})
@@ -382,6 +401,50 @@ function handleSave() {
   align-items: center;
   gap: 16rpx;
   padding: 16rpx 0;
+}
+
+/* 头像违规提示：弱警示底 */
+.avatar-ban-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  background: var(--warn-weak);
+  border: 1rpx solid var(--warn);
+  border-radius: 16rpx;
+  padding: 20rpx;
+  margin-top: 20rpx;
+}
+
+.ban-badge {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  background: var(--warn);
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ban-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ban-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.ban-desc {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: var(--text-2);
+  line-height: 1.5;
 }
 
 .avatar {

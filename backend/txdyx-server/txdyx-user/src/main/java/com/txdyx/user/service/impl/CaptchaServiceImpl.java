@@ -2,10 +2,10 @@ package com.txdyx.user.service.impl;
 
 import cloud.tianai.captcha.application.ImageCaptchaApplication;
 import cloud.tianai.captcha.application.vo.ImageCaptchaVO;
-import cloud.tianai.captcha.common.constant.CaptchaTypeConstant;
 import cloud.tianai.captcha.common.response.ApiResponse;
 import cloud.tianai.captcha.validator.common.model.dto.ImageCaptchaTrack;
 import com.txdyx.common.exception.BusinessException;
+import com.txdyx.common.service.SysConfigService;
 import com.txdyx.common.util.RedisUtils;
 import com.txdyx.user.enums.UserErrorCode;
 import com.txdyx.user.service.CaptchaService;
@@ -30,10 +30,13 @@ public class CaptchaServiceImpl implements CaptchaService {
 
     private final ImageCaptchaApplication imageCaptchaApplication;
     private final RedisUtils redisUtils;
+    private final SysConfigService sysConfigService;
 
     @Override
     public ApiResponse<ImageCaptchaVO> generation() {
-        return imageCaptchaApplication.generateCaptcha(CaptchaTypeConstant.WORD_IMAGE_CLICK);
+        // 验证码类型由 B端系统配置决定（文字点选/滑块/旋转），未配置回退文字点选
+        String captchaType = sysConfigService.getCaptchaType();
+        return imageCaptchaApplication.generateCaptcha(captchaType);
     }
 
     @Override

@@ -37,6 +37,9 @@ public enum UserErrorCode implements IErrorCode {
     AGREEMENT_CODE_INVALID(3021, "协议编码不合法"),
     AGREEMENT_MUST_AGREE(3022, "请先阅读并同意相关协议"),
     AGREEMENT_NOT_DRAFT(3023, "仅草稿可编辑，已发布版本请新建下一版"),
+    AVATAR_ALREADY_BANNED(3024, "该用户头像已封禁"),
+    AVATAR_NOT_BANNED(3025, "该用户头像未被封禁"),
+    AVATAR_NOT_UPLOADED(3026, "该用户未上传头像，无需封禁"),
     ;
 
     private final Integer code;

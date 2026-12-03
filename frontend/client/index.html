@@ -14,14 +14,13 @@
     <title>同学带一下</title>
     <script>
       // 主题防白闪：应用挂载前按持久化偏好安置 html.dark
-      // （auto 跟随系统；与 utils/theme.js 的 'txdyx-theme' 键一致）
+      // （auto 按时间：18:00–次日 6:00 深色，6:00–18:00 浅色；与 utils/theme.js 的 'txdyx-theme' 键一致）
       ;(function () {
         try {
           var m = localStorage.getItem('txdyx-theme')
-          var dark =
-            m === 'dark' ||
-            ((m === 'auto' || !m) &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var h = new Date().getHours()
+          var night = h >= 18 || h < 6
+          var dark = m === 'dark' || ((m === 'auto' || !m) && night)
           if (dark) document.documentElement.classList.add('dark')
         } catch (e) {}
       })()

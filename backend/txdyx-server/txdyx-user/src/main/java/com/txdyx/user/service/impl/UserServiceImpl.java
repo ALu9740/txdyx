@@ -13,21 +13,25 @@ import com.txdyx.common.exception.BusinessException;
 import com.txdyx.common.util.CacheService;
 import com.txdyx.common.util.MinioUtils;
 import com.txdyx.common.util.RedisUtils;
+import com.txdyx.common.service.DynamicMailSender;
 import com.txdyx.dict.service.DormService;
 import com.txdyx.dict.vo.DormChainVO;
 import com.txdyx.user.controller.AgreementController;
 import com.txdyx.user.convert.UserConvert;
 import com.txdyx.user.dto.*;
 import com.txdyx.user.entity.User;
+import com.txdyx.user.entity.UserAvatarAudit;
 import com.txdyx.user.enums.EmailSceneEnum;
 import com.txdyx.user.enums.UserErrorCode;
 import com.txdyx.user.enums.UserGenderEnum;
 import com.txdyx.user.enums.UserStatusEnum;
+import com.txdyx.user.mapper.UserAvatarAuditMapper;
 import com.txdyx.user.mapper.UserMapper;
 import com.txdyx.user.mapper.UserSupportMapper;
 import com.txdyx.user.service.AgreementService;
 import com.txdyx.user.service.CaptchaService;
 import com.txdyx.user.service.UserService;
+import com.txdyx.user.vo.AdminAvatarAuditVO;
 import com.txdyx.user.vo.AdminUserVO;
 import com.txdyx.user.vo.LoginVO;
 import com.txdyx.user.vo.RoleOptionVO;
@@ -35,10 +39,8 @@ import com.txdyx.user.vo.UserInfoVO;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,17 +74,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private static final int LOGIN_MAX_FAILURES = 5 ;
 
     private final UserSupportMapper userSupportMapper;
+    private final UserAvatarAuditMapper userAvatarAuditMapper;
     private final DormService dormService;
     private final RedisUtils redisUtils;
     private final CacheService cacheService;
     private final CaptchaService captchaService;
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
-    private final JavaMailSender javaMailSender;
+    private final DynamicMailSender dynamicMailSender;
     private final MinioUtils minioUtils;
     private final AgreementService agreementService;
 
-    @Value("${spring.mail.username}")
-    private String mailFrom;
     @Override
     public void sendEmailCode (EmailCodeDTO emailCodeDTO) {
         // 60秒频控防刷
@@ -101,15 +102,15 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         String scene = emailCodeDTO.getScene();
         redisUtils.set(emailCodeKey(scene, emailCodeDTO.getEmail()), code, EMAIL_CODE_TIMEOUT);
         redisUtils.delete(EMAIL_ATTEMPTS_PREFIX + scene + ":" + emailCodeDTO.getEmail());
-        // 发送验证码
+        // 发送验证码（邮件配置 DB 化：sys_config 优先，回退 application.yml）
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(mailFrom);
+        message.setFrom(dynamicMailSender.getFrom());
         message.setTo(emailCodeDTO.getEmail());
         String action = isRegister? "注册" : "重置密码";
         message.setSubject( "【同学带一下】" + action + "验证码" );
         message.setText( "您的验证码是：" + code + "，5分钟内有效。若非本人操作请忽略本邮件。" );
         try {
-            javaMailSender.send(message);
+            dynamicMailSender.getSender().send(message);
         } catch (Exception e) {
             redisUtils.delete(EMAIL_RATE_PREFIX + emailCodeDTO.getEmail()); // 发送失败归还频控
             log.error( "[邮件] 验证码发送失败: {}" , emailCodeDTO.getEmail(), e);
@@ -234,6 +235,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (StrUtil.isNotBlank(user.getAvatar())) {
             userInfoVO.setAvatarUrl(minioUtils.getPreviewUrl(user.getAvatar()));
         }
+        // 头像违规标志（C端提示重新上传）
+        userInfoVO.setAvatarStatus(user.getAvatarStatus() == null ? 0 : user.getAvatarStatus());
+        userInfoVO.setAvatarBanReason(user.getAvatarBanReason());
         // 宿舍完整路径 + 层级链
         if (user.getDormRoomId() != null) {
             userInfoVO.setDormPath(dormService.getRoomPath(user.getDormRoomId()));
@@ -277,6 +281,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         // 上传文件到MinIO
         String objectName = minioUtils.upload(file, "avatar" );
         lambdaUpdate().set(User::getAvatar, objectName)
+                // 重新上传头像即视为整改，清除违规标志与原因
+                .set(User::getAvatarStatus, 0)
+                .set(User::getAvatarBanReason, null)
                 .eq(User::getId, StpUtil.getLoginIdAsLong())
                 .update();
         return minioUtils.getPreviewUrl(objectName);
@@ -389,6 +396,113 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public List<RoleOptionVO> roleOptions() {
         // 查询所有启用角色
         return userSupportMapper.selectEnabledRoles();
+    }
+
+    @Override
+    public PageResult<AdminAvatarAuditVO> avatarAuditPage(AdminAvatarAuditPageDTO dto) {
+        // 分页查询：有头像的用户（待审核）+ 已封禁的用户（违规留存行）
+        Page<User> page = new Page<>(dto.getPageNum(), dto.getPageSize());
+        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<User>()
+                .eq(dto.getAvatarStatus() != null, User::getAvatarStatus, dto.getAvatarStatus())
+                .and(StrUtil.isNotBlank(dto.getKeyword()), w -> w
+                        .like(User::getStudentNo, dto.getKeyword())
+                        .or().like(User::getNickname, dto.getKeyword()))
+                .and(w -> w.isNotNull(User::getAvatar).ne(User::getAvatar, "")
+                        .or().eq(User::getAvatarStatus, 1))
+                .orderByDesc(User::getUpdatedAt);
+        this.page(page, wrapper);
+        // 已封禁行批量取最近一条“封禁中”记录，回填留存原图/原因/封禁时间
+        List<Long> bannedIds = page.getRecords().stream()
+                .filter(u -> Integer.valueOf(1).equals(u.getAvatarStatus()))
+                .map(User::getId).toList();
+        Map<Long, UserAvatarAudit> bannedAuditMap = new HashMap<>();
+        if (!bannedIds.isEmpty()) {
+            userAvatarAuditMapper.selectList(new LambdaQueryWrapper<UserAvatarAudit>()
+                            .in(UserAvatarAudit::getUserId, bannedIds)
+                            .eq(UserAvatarAudit::getStatus, 1)
+                            .orderByDesc(UserAvatarAudit::getBannedAt))
+                    .forEach(audit -> bannedAuditMap.putIfAbsent(audit.getUserId(), audit));
+        }
+        List<AdminAvatarAuditVO> voList = page.getRecords().stream().map(u -> {
+            AdminAvatarAuditVO vo = new AdminAvatarAuditVO();
+            vo.setUserId(u.getId());
+            vo.setStudentNo(u.getStudentNo());
+            vo.setNickname(u.getNickname());
+            vo.setAvatarStatus(u.getAvatarStatus() == null ? 0 : u.getAvatarStatus());
+            UserAvatarAudit audit = bannedAuditMap.get(u.getId());
+            if (audit != null) {
+                // 封禁行展示留存原图，便于核对与恢复
+                if (StrUtil.isNotBlank(audit.getAvatar())) {
+                    vo.setAvatarUrl(minioUtils.getPreviewUrl(audit.getAvatar()));
+                }
+                vo.setReason(audit.getReason());
+                vo.setBannedAt(audit.getBannedAt());
+            } else if (StrUtil.isNotBlank(u.getAvatar())) {
+                vo.setAvatarUrl(minioUtils.getPreviewUrl(u.getAvatar()));
+            }
+            return vo;
+        }).toList();
+        return PageResult.of(page.getTotal(), page.getCurrent(), page.getSize(), voList);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void banAvatar(AvatarBanDTO dto, Long adminId) {
+        User user = getById(dto.getUserId());
+        if (user == null) {
+            throw new BusinessException(UserErrorCode.USER_NOT_FOUND);
+        }
+        if (Integer.valueOf(1).equals(user.getAvatarStatus())) {
+            throw new BusinessException(UserErrorCode.AVATAR_ALREADY_BANNED);
+        }
+        if (StrUtil.isBlank(user.getAvatar())) {
+            throw new BusinessException(UserErrorCode.AVATAR_NOT_UPLOADED);
+        }
+        // 留存违规原图审核记录（恢复时还原）
+        UserAvatarAudit audit = new UserAvatarAudit();
+        audit.setUserId(user.getId());
+        audit.setAvatar(user.getAvatar());
+        audit.setReason(dto.getReason());
+        audit.setStatus(1);
+        audit.setBannedBy(adminId);
+        audit.setBannedAt(LocalDateTime.now());
+        userAvatarAuditMapper.insert(audit);
+        // 用户头像重置为默认（置空即走默认头像），带违规标志与原因反馈给用户
+        lambdaUpdate().set(User::getAvatar, "")
+                .set(User::getAvatarStatus, 1)
+                .set(User::getAvatarBanReason, dto.getReason())
+                .eq(User::getId, user.getId())
+                .update();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void restoreAvatar(Long userId, Long adminId) {
+        User user = getById(userId);
+        if (user == null) {
+            throw new BusinessException(UserErrorCode.USER_NOT_FOUND);
+        }
+        if (!Integer.valueOf(1).equals(user.getAvatarStatus())) {
+            throw new BusinessException(UserErrorCode.AVATAR_NOT_BANNED);
+        }
+        // 取最近一条“封禁中”记录，还原留存原图并关闭记录
+        UserAvatarAudit audit = userAvatarAuditMapper.selectOne(new LambdaQueryWrapper<UserAvatarAudit>()
+                .eq(UserAvatarAudit::getUserId, userId)
+                .eq(UserAvatarAudit::getStatus, 1)
+                .orderByDesc(UserAvatarAudit::getBannedAt)
+                .last("LIMIT 1"));
+        String originalAvatar = audit != null && StrUtil.isNotBlank(audit.getAvatar()) ? audit.getAvatar() : "";
+        lambdaUpdate().set(User::getAvatar, originalAvatar)
+                .set(User::getAvatarStatus, 0)
+                .set(User::getAvatarBanReason, null)
+                .eq(User::getId, userId)
+                .update();
+        if (audit != null) {
+            audit.setStatus(0);
+            audit.setRestoredBy(adminId);
+            audit.setRestoredAt(LocalDateTime.now());
+            userAvatarAuditMapper.updateById(audit);
+        }
     }
 
     /**

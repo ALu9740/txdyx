@@ -35,6 +35,14 @@ public class UserInfoVO {
      */
     private String avatarUrl;
     /**
+     * 头像状态 0-正常 1-违规封禁（C端提示重新上传）
+     */
+    private Integer avatarStatus;
+    /**
+     * 头像封禁原因
+     */
+    private String avatarBanReason;
+    /**
      * 性别
      */
     private Integer gender;

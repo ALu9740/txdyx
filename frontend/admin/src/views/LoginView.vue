@@ -69,7 +69,7 @@ const { mode, setMode } = useTheme()
 const FAB_ICONS = { auto: Monitor, light: Sunny, dark: Moon }
 const fabIcon = computed(() => FAB_ICONS[mode.value])
 const fabTitle = computed(() =>
-  mode.value === 'auto' ? '当前：自动（跟随系统），点击切换' : mode.value === 'light' ? '当前：浅色，点击切换' : '当前：深色，点击切换'
+  mode.value === 'auto' ? '当前：自动（18:00–6:00 深色），点击切换' : mode.value === 'light' ? '当前：浅色，点击切换' : '当前：深色，点击切换'
 )
 function cycleTheme() {
   const order = ['auto', 'light', 'dark']

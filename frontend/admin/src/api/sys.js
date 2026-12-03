@@ -39,3 +39,19 @@ export function updateMenu(data) {
 export function deleteMenu(id) {
   return request.delete(`/admin/sys/menu/${id}`)
 }
+
+export function getSysConfig() {
+  return request.get('/admin/sys/config')
+}
+
+export function saveMailConfig(data) {
+  return request.post('/admin/sys/config/mail', data)
+}
+
+export function testMail(data) {
+  return request.post('/admin/sys/config/mail/test', data)
+}
+
+export function saveCaptchaType(data) {
+  return request.post('/admin/sys/config/captcha', data)
+}

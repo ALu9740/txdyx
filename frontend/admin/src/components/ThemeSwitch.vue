@@ -24,7 +24,7 @@ import { computed } from 'vue'
 import { Monitor, Sunny, Moon } from '@element-plus/icons-vue'
 import { useTheme } from '../composables/useTheme'
 
-const { mode, effectiveDark, setMode } = useTheme()
+const { mode, setMode } = useTheme()
 
 const options = [
   { value: 'auto', label: '自动', icon: Monitor },
@@ -32,11 +32,9 @@ const options = [
   { value: 'dark', label: '深色', icon: Moon },
 ]
 
-const systemLabel = computed(() => (effectiveDark.value ? '深色' : '浅色'))
-
 const hint = computed(() =>
   mode.value === 'auto'
-    ? `自动 · 当前跟随系统（${systemLabel.value}）`
+    ? '自动 · 18:00–次日 6:00 深色'
     : mode.value === 'light' ? '浅色主题' : '深色主题'
 )
 

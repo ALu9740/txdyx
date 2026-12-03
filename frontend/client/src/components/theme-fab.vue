@@ -1,7 +1,7 @@
 <template>
   <view class="theme-fab" :class="{ 'fab-press': pressed }" @click="cycleTheme" @touchstart="pressed = true" @touchend="pressed = false" @mousedown="pressed = true" @mouseup="pressed = false">
     <view class="fab-icon">
-      <!-- 自动：半明半暗圆（跟随系统） -->
+      <!-- 自动：半明半暗圆（按时间 18:00–6:00 深色） -->
       <svg v-if="mode === 'auto'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <circle cx="12" cy="12" r="8.5" />
         <path d="M12 3.5 A8.5 8.5 0 0 1 12 20.5 Z" fill="currentColor" stroke="none" />
@@ -28,7 +28,7 @@ const pressed = ref(false)
 
 const title = computed(() =>
   mode.value === 'auto'
-    ? '当前：自动（跟随系统），点击切换'
+    ? '当前：自动（18:00–6:00 深色），点击切换'
     : mode.value === 'light' ? '当前：浅色，点击切换' : '当前：深色，点击切换'
 )
 

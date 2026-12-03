@@ -26,6 +26,11 @@ const routes = [
         meta: { title: '用户列表', menuPath: '/admin/user/list' }
       },
       {
+        path: 'user/avatar',
+        component: () => import('../views/user/AvatarManage.vue'),
+        meta: { title: '头像管理', menuPath: '/admin/user/avatar' }
+      },
+      {
         path: 'rider/list',
         component: () => import('../views/rider/RiderManage.vue'),
         meta: { title: '骑手列表', menuPath: '/admin/rider/list' }
@@ -59,6 +64,11 @@ const routes = [
         path: 'system/menu',
         component: () => import('../views/system/MenuManage.vue'),
         meta: { title: '菜单管理', menuPath: '/admin/system/menu' }
+      },
+      {
+        path: 'system/config',
+        component: () => import('../views/system/SysConfigView.vue'),
+        meta: { title: '系统配置', menuPath: '/admin/system/config' }
       },
       {
         path: 'system/ai',

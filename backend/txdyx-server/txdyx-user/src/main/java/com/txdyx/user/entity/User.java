@@ -44,6 +44,16 @@ public class User extends BaseEntity {
     private String avatar;
 
     /**
+     * 头像状态 0-正常 1-违规封禁（头像已重置为默认）
+     */
+    private Integer avatarStatus;
+
+    /**
+     * 头像封禁原因（违规时反馈给用户，提示重新上传）
+     */
+    private String avatarBanReason;
+
+    /**
      * 性别
      */
     private Integer gender;

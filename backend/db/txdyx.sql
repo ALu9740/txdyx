@@ -23,6 +23,8 @@ CREATE TABLE `user` (
     `nickname`        VARCHAR(64)  NOT NULL                               COMMENT '昵称',
     `email`           VARCHAR(128) NOT NULL                               COMMENT '邮箱（找回密码用）',
     `avatar`          VARCHAR(512)          DEFAULT NULL                 COMMENT '头像URL（MinIO路径）',
+    `avatar_status`   TINYINT      NOT NULL DEFAULT 0                     COMMENT '头像状态：0正常 1违规封禁（头像已重置为默认）',
+    `avatar_ban_reason` VARCHAR(255)          DEFAULT NULL                 COMMENT '头像封禁原因（反馈给用户，提示重新上传）',
     `gender`          TINYINT      NOT NULL DEFAULT 0                     COMMENT '性别：0未知 1男 2女',
     `dorm_room_id`    BIGINT                DEFAULT NULL                 COMMENT '绑定宿舍ID，关联dorm_room.id',
     `order_count`     INT          NOT NULL DEFAULT 0                     COMMENT '累计下单数',
@@ -453,3 +455,41 @@ CREATE TABLE `sys_oper_log` (
     KEY `idx_module_type` (`module`, `type`),
     KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统操作日志表（仅B端写操作）';
+
+-- ============================================================
+-- 23. 系统配置表 (sys_config)
+-- ============================================================
+DROP TABLE IF EXISTS `sys_config`;
+CREATE TABLE `sys_config` (
+    `id`            BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键ID，自增',
+    `config_key`    VARCHAR(64)   NOT NULL                COMMENT '配置键，如 captcha.type / mail.host',
+    `config_value`  VARCHAR(512)           DEFAULT NULL   COMMENT '配置值',
+    `remark`        VARCHAR(128)           DEFAULT NULL   COMMENT '配置说明',
+    `is_deleted`    TINYINT(1)    NOT NULL DEFAULT 0      COMMENT '逻辑删除：0未删除 1已删除',
+    `created_at`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_config_key` (`config_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统配置表（B端系统配置界面读写：邮件/验证码）';
+
+-- ============================================================
+-- 24. 用户头像审核表 (user_avatar_audit)
+-- ============================================================
+DROP TABLE IF EXISTS `user_avatar_audit`;
+CREATE TABLE `user_avatar_audit` (
+    `id`           BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键ID，自增',
+    `user_id`      BIGINT        NOT NULL                COMMENT '用户ID，关联user.id',
+    `avatar`       VARCHAR(512)          DEFAULT NULL   COMMENT '封禁时留存的原头像对象名（恢复头像用）',
+    `reason`       VARCHAR(255)          DEFAULT NULL   COMMENT '封禁原因（违规说明）',
+    `status`       TINYINT      NOT NULL DEFAULT 1       COMMENT '记录状态：1封禁中 0已恢复',
+    `banned_by`    BIGINT                 DEFAULT NULL  COMMENT '封禁操作人（管理员）ID',
+    `banned_at`    DATETIME               DEFAULT NULL   COMMENT '封禁时间',
+    `restored_by`  BIGINT                 DEFAULT NULL  COMMENT '恢复操作人（管理员）ID',
+    `restored_at`  DATETIME               DEFAULT NULL   COMMENT '恢复时间',
+    `created_at`   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted`   TINYINT(1)    NOT NULL DEFAULT 0      COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='用户头像审核表（违规封禁/恢复记录）';

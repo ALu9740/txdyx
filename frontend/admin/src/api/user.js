@@ -15,3 +15,15 @@ export function assignUserRole(id, roleId) {
 export function roleOptions() {
   return request.get('/admin/user/role-options')
 }
+
+export function pageUserAvatars(params) {
+  return request.get('/admin/user/avatar/page', { params })
+}
+
+export function banUserAvatar(data) {
+  return request.post('/admin/user/avatar/ban', data)
+}
+
+export function restoreUserAvatar(userId) {
+  return request.post(`/admin/user/avatar/${userId}/restore`)
+}

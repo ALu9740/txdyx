@@ -1,6 +1,6 @@
 <template>
   <view class="page">
-    <!-- 主题选择：一行三卡片（自动跟随系统 / 浅色 / 深色） -->
+    <!-- 主题选择：一行三卡片（自动按时间 18:00–6:00 深色 / 浅色 / 深色） -->
     <view class="theme-row">
       <view
         v-for="opt in themeOptions"
@@ -56,6 +56,18 @@
           <text v-else class="bad">已禁用</text>
         </view>
       </view>
+    </view>
+
+    <!-- 头像违规反馈：封禁后头像已重置为默认，提示重新上传 -->
+    <view v-if="info.avatarStatus === 1" class="avatar-ban-tip" @click="goEdit">
+      <view class="ban-badge">!</view>
+      <view class="ban-body">
+        <view class="ban-title">头像违规，已重置为默认头像</view>
+        <view class="ban-desc">
+          {{ info.avatarBanReason ? '原因：' + info.avatarBanReason + '。' : '' }}请重新上传合规头像
+        </view>
+      </view>
+      <text class="ban-arrow">去上传 ›</text>
     </view>
 
     <view class="card">
@@ -254,7 +266,7 @@ async function handleLogout() {
   background: var(--brand-weak);
 }
 
-/* 指示圆点：自动 = 半明半暗（跟随系统），浅色 = 日，深色 = 夜 */
+/* 指示圆点：自动 = 半明半暗（按时间 18:00–6:00 深色），浅色 = 日，深色 = 夜 */
 .theme-dot {
   width: 36rpx;
   height: 36rpx;
@@ -292,6 +304,61 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 24rpx;
+}
+
+/* 头像违规提示条：弱警示底 + 警示墨 */
+.avatar-ban-tip {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  background: var(--warn-weak);
+  border: 1rpx solid var(--warn);
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+
+.avatar-ban-tip:active {
+  transform: scale(0.98);
+}
+
+.ban-badge {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: var(--warn);
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ban-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ban-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.ban-desc {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.ban-arrow {
+  font-size: 22rpx;
+  color: var(--warn);
+  flex-shrink: 0;
 }
 
 .avatar {
